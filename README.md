@@ -4,7 +4,7 @@ A tiny site for asking someone out, one small plan at a time.
 
 - **make.html**: you fill in the plan (who, what, when, where, a note) and pick how it opens. You get a link.
 - **index.html**: what she sees when she opens the link. It starts with a short typed intro
-  ("Hey <her name>, …"), then opens in one of nine styles, each with its own animated world:
+  ("Hey <her name>, …"), then opens in one of ten styles, each with its own animated world:
   - 💌 **Sealed letter** (candlelight): she breaks a wax seal, the letter slides out, the note writes itself
   - ✈️ **Boarding pass** (night sky): a foil-stamped cover flips into a ticket, a plane flies the route
   - ✨ **Scratch card** (glitter): she scratches the gold off a golden ticket, with sparkles
@@ -20,6 +20,8 @@ A tiny site for asking someone out, one small plan at a time.
     ("<her name> Major") and opens into a star certificate with the plan
   - 🌊 **Message in a bottle** (moonlit sea): a bottle drifts in on the waves, she pulls the cork with her
     finger until it pops, the bottle tips and the note slides out and unrolls into a parchment letter
+  - 🛩️ **Paper plane** (dusk sky): a paper plane loops around the screen trailing dots until she
+    catches it (or lets it land), then it unfolds, crease by crease, into a note on squared notebook paper
   - 🎲 **Surprise me**: picks one at random
 
 She answers with **I'm in**, **Yes, but another time** (she types a time), or **Not today**.

@@ -770,6 +770,18 @@ const Fx = (() => {
         noise({ dur: 0.6, vol: 0.1, freq: 1400, to: 350, q: 0.5 });
         noise({ dur: 0.25, vol: 0.05, freq: 3800, type: 'highpass', at: 0.03 });
       },
+      // Paper slicing through the air as it flies past.
+      fly(vol = 0.05) { noise({ dur: 1.1, vol, freq: 2400, to: 520, q: 0.45 }); },
+      // Fingers closing on a sheet of paper.
+      snatch() {
+        noise({ dur: 0.07, vol: 0.16, freq: 1900, q: 1 });
+        tone(240, { dur: 0.09, vol: 0.07, to: 140 });
+      },
+      // A crisp fold opening.
+      fold() {
+        noise({ dur: 0.1, vol: 0.07, freq: 3400, q: 0.8 });
+        noise({ dur: 0.2, vol: 0.05, freq: 1800, q: 0.6, at: 0.07 });
+      },
       stopLoops() { [...loops].forEach(stop => stop()); },
       soft() { tone(523.25, { dur: 1, vol: 0.05 }); tone(659.25, { dur: 1, vol: 0.04, at: 0.14 }); },
       // A music-box note; i walks up a pentatonic scale.

@@ -28,6 +28,8 @@
       confetti: ['#f6d27a', '#ffffff', '#c3b4ff', '#ffc8dd', '#9bf6ff'] },
     bottle: { yes: "Message received, I'm in", stamp: 'Received', go: 'Walk to the shore', ambient: 'stars', ink: '#1d4e89', hearts: 0.35,
       confetti: ['#7fe0d0', '#ffffff', '#9fd8ff', '#ffe7a8', '#ffc8dd'] },
+    plane: { yes: "Caught it, I'm in", stamp: 'Landed safely', go: 'Ready to catch', ambient: 'clouds', ink: '#2b5fae', hearts: 0.4,
+      confetti: ['#ffc38a', '#ffffff', '#9fc8ff', '#ff9fb2', '#ffe08a'] },
   };
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -854,6 +856,294 @@
       if (!alive(run)) return;
       await wait(250);
       showAnswers(run, letter);
+    }
+  };
+
+  // Paper plane: it loops around the sky until she catches it, then unfolds into a note.
+  // The sheet is four panels (lower wing, keel, top wing, folded corner). Each is a quad
+  // whose corners slide between three shapes: the dart in flight (nose up-right), the
+  // sheet opened with its top corners still folded in, and the flat sheet.
+  const PLANE = (() => {
+    const at = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const N = [255, 55];
+    const L = [45, 135];
+    const C = [140, 168];
+    const B = [170, 245];
+    const M = at(L, C, 0.5);
+    return {
+      dart: [
+        [N, B, at(B, C, 0.5), C],
+        [C, [124, 200], [150, 216], [136, 188]],
+        [N, L, M, C],
+        [N, at(N, C, 0.55), at(N, M, 0.45), at(N, M, 0.25)],
+      ],
+      opened: [
+        [[150, 40], [230, 120], [230, 260], [150, 260]],
+        [[150, 40], [150, 80], [230, 120], [190, 80]],
+        [[150, 40], [70, 120], [70, 260], [150, 260]],
+        [[150, 40], [150, 80], [70, 120], [110, 80]],
+      ],
+      flat: [
+        [[150, 40], [230, 120], [230, 260], [150, 260]],
+        [[150, 40], [230, 40], [230, 120], [190, 80]],
+        [[150, 40], [70, 120], [70, 260], [150, 260]],
+        [[150, 40], [70, 40], [70, 120], [110, 80]],
+      ],
+      fills: {
+        dart: ['#c5cfe0', '#94a2ba', '#ffffff', '#e4e9f2'],
+        opened: ['#f7f4ec', '#e9e2d3', '#fdfcf7', '#e9e2d3'],
+        flat: ['#fdfcf7', '#fdfcf7', '#fdfcf7', '#fdfcf7'],
+      },
+      tilt: 42, // turns the dart's nose from up-right to pointing right
+    };
+  })();
+
+  const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  function mixHex(a, b, t) {
+    const x = hexRgb(a);
+    const y = hexRgb(b);
+    return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',')})`;
+  }
+
+  function setShape(polys, shape, fills) {
+    polys.forEach((p, i) => {
+      p.setAttribute('points', shape[i].map(pt => pt.join(',')).join(' '));
+      p.setAttribute('fill', fills[i]);
+    });
+  }
+
+  // Slide every panel from one shape to the next.
+  function morph(run, polys, from, to, fFrom, fTo, duration, onStep) {
+    const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+    let finished = false;
+    const apply = e => {
+      polys.forEach((p, i) => {
+        p.setAttribute('points', from[i].map((a, j) => {
+          const b = to[i][j];
+          return `${(a[0] + (b[0] - a[0]) * e).toFixed(1)},${(a[1] + (b[1] - a[1]) * e).toFixed(1)}`;
+        }).join(' '));
+        p.setAttribute('fill', mixHex(fFrom[i], fTo[i], e));
+      });
+      onStep?.(e);
+    };
+    const t0 = performance.now();
+    const done = new Promise(resolve => {
+      (function step(now) {
+        if (finished || !alive(run)) return resolve();
+        const t = reduceMotion ? 1 : Math.min(1, (now - t0) / duration);
+        apply(ease(t));
+        if (t < 1) requestAnimationFrame(step);
+        else resolve();
+      })(t0);
+    });
+    // Don't hang if the tab is hidden and frames stop.
+    return Promise.race([done, wait(duration + 200)]).then(() => {
+      finished = true;
+      if (alive(run)) apply(1);
+    });
+  }
+
+  const angleTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+
+  RENDER.plane = run => {
+    const frag = tpl('tpl-plane');
+    const sky = frag.querySelector('.airspace');
+    const canvas = sky.querySelector('.trail');
+    const plane = sky.querySelector('.plane');
+    const body = plane.querySelector('svg');
+    const fold = body.querySelector('.plane-fold');
+    const polys = [...fold.querySelectorAll('polygon')];
+    const hint = frag.querySelector('.hint');
+    const skip = frag.querySelector('.skip');
+    stage.append(frag);
+    setShape(polys, PLANE.dart, PLANE.fills.dart);
+    fold.setAttribute('transform', `rotate(${PLANE.tilt} 150 150)`);
+
+    const ctx = canvas.getContext('2d');
+    let W = 0;
+    let H = 0;
+    let dpr = 1;
+    const size = () => {
+      if (!alive(run)) return removeEventListener('resize', size);
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      W = sky.clientWidth;
+      H = sky.clientHeight;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+    };
+    size();
+    addEventListener('resize', size);
+
+    // A figure of eight across the sky, entering from the left edge of the screen.
+    const LOOP_MS = 7000;
+    const path = th => {
+      const ax = Math.min(250, W / 2 - 60);
+      const ay = Math.min(140, H / 2 - 62);
+      return [W / 2 + ax * Math.sin(th), H / 2 + ay * Math.sin(2 * th)];
+    };
+    const entry = [-sky.getBoundingClientRect().left - 90, H * 0.22];
+    let theta = reduceMotion ? 0 : -0.8;
+    let speed = reduceMotion ? 0 : 1;
+    let [x, y] = reduceMotion ? path(0) : entry;
+    let heading = 0.35;
+    let roll = 1;
+    let scale = 1;
+    let phase = 'fly';
+    let misses = 0;
+    let glide = null;
+    let lobe = Math.floor(theta / Math.PI);
+    const dots = [];
+    let lastDot = null;
+    const t0 = performance.now();
+    let last = t0;
+    const MISSES = ['so close! ✋', 'almost!', "nearly. It's slowing down for you", "you've got this ✋"];
+
+    const place = () => {
+      plane.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${scale.toFixed(3)})`;
+      body.style.transform = `rotate(${heading.toFixed(4)}rad) scaleY(${roll.toFixed(3)})`;
+    };
+    place();
+    if (!reduceMotion) setTimeout(() => alive(run) && phase === 'fly' && Sfx.fly(0.06), 250);
+
+    function frame(now) {
+      if (!alive(run) || phase === 'done') return;
+      const dt = Math.min(50, now - last);
+      last = now;
+
+      if (phase === 'fly') {
+        theta += dt * speed * ((2 * Math.PI) / LOOP_MS);
+        let [px, py] = path(theta);
+        const k = reduceMotion ? 1 : Math.min(1, (now - t0) / 1600);
+        if (k < 1) {
+          const e = 1 - (1 - k) ** 3;
+          px = entry[0] + (px - entry[0]) * e;
+          py = entry[1] + (py - entry[1]) * e;
+        }
+        const dx = px - x;
+        const dy = py - y;
+        if (dx * dx + dy * dy > 0.04) heading = angleTo(heading, Math.atan2(dy, dx), 1 - Math.exp(-dt / 90));
+        x = px;
+        y = py;
+        // Bank over (a little barrel roll) whenever it turns back the other way.
+        roll += ((Math.cos(heading) >= 0 ? 1 : -1) - roll) * (1 - Math.exp(-dt / 150));
+        const l = Math.floor(theta / Math.PI);
+        if (l !== lobe && k === 1) Sfx.fly(0.03);
+        lobe = l;
+      } else if (glide) {
+        const g = glide;
+        const k = reduceMotion ? 1 : Math.min(1, (now - g.t0) / g.duration);
+        const e = g.caught ? 1 - (1 - k) ** 3 : k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+        x = g.x + (W / 2 - g.x) * e;
+        y = g.y + (H / 2 - g.y) * e - (g.caught ? 0 : Math.sin(Math.PI * k) * 46);
+        heading = angleTo(g.heading, 0, e);
+        roll = g.roll + (1 - g.roll) * e;
+        scale = 1 + 1.15 * e;
+        if (k === 1) {
+          glide = null;
+          g.resolve();
+        }
+      }
+
+      // The dotted trail, fading behind the tail.
+      if (phase === 'fly' && !reduceMotion) {
+        const tx = x - Math.cos(heading) * 30;
+        const ty = y - Math.sin(heading) * 30;
+        if (!lastDot || Math.hypot(tx - lastDot.x, ty - lastDot.y) > 13) {
+          lastDot = { x: tx, y: ty, t: now };
+          dots.push(lastDot);
+        }
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#fff';
+      while (dots.length && now - dots[0].t > 1700) dots.shift();
+      for (const d of dots) {
+        const a = 1 - (now - d.t) / 1700;
+        ctx.globalAlpha = a * 0.6;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, 1.2 + 1.4 * a, 0, 6.283);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      place();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    sky.addEventListener('pointerdown', e => {
+      if (phase !== 'fly') return;
+      const r = sky.getBoundingClientRect();
+      const reach = Math.min(100, 64 + misses * 9);
+      if (Math.hypot(e.clientX - r.left - x, e.clientY - r.top - y) < reach) catchIt(true);
+      else miss(e);
+    });
+    plane.addEventListener('click', () => catchIt(true)); // keyboard
+    skip.addEventListener('click', () => catchIt(false));
+
+    function miss(e) {
+      misses++;
+      speed = Math.max(0.45, speed * 0.82);
+      hint.textContent = MISSES[Math.min(misses, MISSES.length) - 1];
+      Sfx.flap();
+      buzz(8);
+      sparkle(e.clientX, e.clientY, '#ffffff');
+    }
+
+    async function catchIt(caught) {
+      if (phase !== 'fly') return;
+      phase = 'landing';
+      plane.disabled = true;
+      [hint, skip].forEach(el => el.classList.add('gone'));
+      if (caught) {
+        Sfx.snatch();
+        buzz([15, 30, 25]);
+        const c = center(plane);
+        burstSparkles(c.x, c.y, 12, '#fff3c4');
+      } else {
+        Sfx.fly(0.04);
+      }
+      await new Promise(resolve => {
+        glide = { x, y, heading, roll, caught, resolve, t0: performance.now(), duration: caught ? 700 : 1700 };
+      });
+      if (!alive(run)) return;
+      await wait(caught ? 380 : 250);
+      if (!alive(run)) return;
+
+      Sfx.fold();
+      buzz(10);
+      await morph(run, polys, PLANE.dart, PLANE.opened, PLANE.fills.dart, PLANE.fills.opened, 800,
+        e => fold.setAttribute('transform', `rotate(${(PLANE.tilt * (1 - e)).toFixed(2)} 150 150)`));
+      if (!alive(run)) return;
+      Sfx.paper();
+      await wait(140);
+      if (!alive(run)) return;
+      Sfx.fold();
+      buzz(10);
+      await morph(run, polys, PLANE.opened, PLANE.flat, PLANE.fills.opened, PLANE.fills.flat, 620);
+      if (!alive(run)) return;
+      await wait(300);
+      if (!alive(run)) return;
+
+      const from = fold.getBoundingClientRect();
+      phase = 'done';
+      plane.style.visibility = 'hidden';
+      [hint, skip].forEach(el => el.remove());
+      ghostOut(sky, [{ opacity: 1 }, { opacity: 0 }], 500);
+      const noteFrag = tpl('tpl-plane-note');
+      const note = noteFrag.querySelector('.notebook');
+      stage.append(noteFrag);
+      note.focus({ preventScroll: true });
+      await flipFrom(note, from, 850);
+      if (!alive(run)) return;
+      Sfx.paper();
+      note.classList.add('in');
+      await wait(1300);
+      if (!alive(run)) return;
+      const msg = note.querySelector('[data-type="note"]');
+      if (msg) await type(msg, data.note, run);
+      if (!alive(run)) return;
+      await wait(250);
+      showAnswers(run, note);
     }
   };
 
