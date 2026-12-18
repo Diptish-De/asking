@@ -1,0 +1,12 @@
+{
+  "name": "asking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A tiny site for asking someone out, one small plan at a time.",
+  "scripts": {
+    "dev": "node dev-server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

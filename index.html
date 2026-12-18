@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>You've got an invite 💌</title>
+  <meta name="description" content="Open it. It's short, I promise.">
+  <meta property="og:title" content="You've got an invite 💌">
+  <meta property="og:description" content="Open it. It's short, I promise.">
+  <meta property="og:type" content="website">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f7f0e5">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💌</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400..700&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="invite-page">
+
+  <nav class="demo-bar" id="demo-bar" hidden aria-label="Demo controls">
+    <span class="demo-label">Demo:</span>
+    <button type="button" data-style="letter">Letter</button>
+    <button type="button" data-style="ticket">Ticket</button>
+    <button type="button" data-style="scratch">Scratch</button>
+    <a href="make.html">Make yours →</a>
+  </nav>
+
+  <main class="stage" id="stage"></main>
+
+  <!-- ───────── Style 1: sealed letter ───────── -->
+  <template id="tpl-letter">
+    <button class="envelope" type="button" aria-label="Open the envelope">
+      <span class="env-body"></span>
+      <span class="env-flap"></span>
+      <span class="env-pocket"></span>
+      <span class="env-to">for <span data-f="to"></span></span>
+      <span class="seal" aria-hidden="true" data-f="initial"></span>
+    </button>
+    <p class="hint">tap to open</p>
+  </template>
+
+  <template id="tpl-letter-card">
+    <article class="letter" tabindex="-1">
+      <span class="stamp" aria-hidden="true" data-f="emoji"></span>
+      <p class="greet">Hey <span data-f="to"></span>,</p>
+      <p class="kicker">a small proposal</p>
+      <h1 class="headline"><span data-f="what"></span><em>?</em></h1>
+      <dl class="details">
+        <div><dt>When</dt><dd data-f="when"></dd></div>
+        <div><dt>Where</dt><dd data-f="where"></dd></div>
+      </dl>
+      <p class="note" data-if="note" data-f="note"></p>
+      <p class="sign">— <span data-f="from"></span></p>
+    </article>
+  </template>
+
+  <!-- ───────── Style 2: boarding pass ───────── -->
+  <template id="tpl-ticket">
+    <div class="flip">
+      <div class="flip-inner">
+        <button class="face front" type="button">
+          <span class="front-plane" aria-hidden="true">✈</span>
+          <span class="front-kicker">Boarding pass</span>
+          <span class="front-title">One seat, reserved.</span>
+          <span class="front-sub">Passenger: <b data-f="to"></b></span>
+          <span class="hint">tap to check in</span>
+        </button>
+        <article class="face back pass" tabindex="-1" aria-hidden="true">
+          <header class="pass-head">
+            <span>Spontaneous Air</span>
+            <span>Flight <b data-f="flight"></b></span>
+          </header>
+          <div class="route">
+            <div><small>From</small><strong data-f="fromCode"></strong><span data-f="from"></span></div>
+            <span class="route-plane" aria-hidden="true">✈</span>
+            <div><small>To</small><strong data-f="toCode"></strong><span data-f="to"></span></div>
+          </div>
+          <dl class="pass-grid">
+            <div class="wide"><dt>Destination</dt><dd data-f="where"></dd></div>
+            <div><dt>Boarding</dt><dd data-f="when"></dd></div>
+            <div><dt>On board</dt><dd><span data-f="emoji"></span> <span data-f="what"></span></dd></div>
+            <div><dt>Seat</dt><dd>Next to me</dd></div>
+            <div><dt>Baggage</dt><dd>Just your stories</dd></div>
+          </dl>
+          <div class="perf" aria-hidden="true"></div>
+          <footer class="stub">
+            <p class="note" data-if="note" data-f="note"></p>
+            <span class="barcode" aria-hidden="true"></span>
+          </footer>
+        </article>
+      </div>
+    </div>
+  </template>
+
+  <!-- ───────── Style 3: scratch card ───────── -->
+  <template id="tpl-scratch">
+    <p class="scratch-title">A lucky ticket for <span data-f="to"></span></p>
+    <div class="scratch">
+      <article class="scratch-card" tabindex="-1">
+        <p class="kicker">You've won</p>
+        <div class="big-emoji" aria-hidden="true" data-f="emoji"></div>
+        <h1 class="headline" data-f="what"></h1>
+        <p class="with">with <span data-f="from"></span></p>
+        <p class="meta"><span data-f="when"></span> · <span data-f="where"></span></p>
+        <p class="note" data-if="note" data-f="note"></p>
+      </article>
+      <canvas aria-hidden="true"></canvas>
+    </div>
+    <p class="hint">scratch the gold ✨</p>
+    <button class="skip" type="button">or just show me</button>
+  </template>
+
+  <!-- ───────── Her answer ───────── -->
+  <template id="tpl-answers">
+    <div class="answers">
+      <button class="btn btn-primary" type="button" data-yes></button>
+      <button class="btn btn-ghost" type="button" data-later>Yes, but another time</button>
+      <form class="time-form" hidden>
+        <label class="sr-only" for="when-instead">When works for you?</label>
+        <input id="when-instead" name="t" placeholder="When works? e.g. Sat, 5 PM" maxlength="60" autocomplete="off" enterkeyhint="send">
+        <button class="btn btn-primary" type="submit">Send</button>
+      </form>
+      <button class="btn btn-quiet" type="button" data-no>Not today</button>
+    </div>
+  </template>
+
+  <template id="tpl-reply">
+    <section class="reply" aria-live="polite">
+      <div class="reply-icon" aria-hidden="true"></div>
+      <h2 class="reply-title"></h2>
+      <p class="reply-body"></p>
+      <a class="btn btn-wa" target="_blank" rel="noopener"><span>Tell <span data-f="from"></span> on WhatsApp</span></a>
+      <button class="btn btn-quiet" type="button" data-change>Change my answer</button>
+    </section>
+  </template>
+
+  <script src="common.js"></script>
+  <script src="invite.js"></script>
+</body>
+</html>

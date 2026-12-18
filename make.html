@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Make today's ask</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f7f0e5">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✍️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400..700&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="maker-page">
+  <main class="maker">
+    <div>
+      <header class="maker-head">
+        <p class="kicker">Today's ask</p>
+        <h1>Make a plan, <em>send a link.</em></h1>
+        <p>Fill this in, copy the link, send it over. Nothing is saved on a server: the whole invite lives inside the link.</p>
+      </header>
+
+      <form class="panel" id="f" autocomplete="off">
+        <div class="row">
+          <div class="field">
+            <label for="to">For</label>
+            <input id="to" name="to" maxlength="40" placeholder="Her name">
+          </div>
+          <div class="field">
+            <label for="from">From</label>
+            <input id="from" name="from" maxlength="40" placeholder="Your name">
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="legend" id="plan-label">The plan</span>
+          <div class="chips" id="presets" role="group" aria-labelledby="plan-label"></div>
+          <div class="row row-what">
+            <input id="what" name="what" maxlength="60" value="Tea" placeholder="Tea" aria-label="What's the plan">
+            <input id="emoji" name="emoji" maxlength="16" value="☕" class="emoji-input" aria-label="Emoji">
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="when">When</label>
+            <input id="when" name="when" maxlength="60" value="Today, 6 PM">
+          </div>
+          <div class="field">
+            <label for="where">Where</label>
+            <input id="where" name="where" maxlength="100" placeholder="That little café near the station">
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="note-head">
+            <label for="note">A little note</label>
+            <button class="mini" type="button" id="line">✨ Give me a line</button>
+          </div>
+          <textarea id="note" name="note" maxlength="240" placeholder="Optional. Something only you would say."></textarea>
+        </div>
+
+        <fieldset class="field">
+          <legend class="legend">How it opens</legend>
+          <div class="styles">
+            <label class="style-opt"><input type="radio" name="look" value="letter" checked><span><b>💌</b><small>Sealed letter</small></span></label>
+            <label class="style-opt"><input type="radio" name="look" value="ticket"><span><b>✈️</b><small>Boarding pass</small></span></label>
+            <label class="style-opt"><input type="radio" name="look" value="scratch"><span><b>✨</b><small>Scratch card</small></span></label>
+            <label class="style-opt"><input type="radio" name="look" value="any"><span><b>🎲</b><small>Surprise me</small></span></label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="wa">Your WhatsApp number <span class="optional">(optional)</span></label>
+          <input id="wa" name="wa" inputmode="tel" maxlength="20" placeholder="Country code + number, no + or spaces">
+          <p class="help">Her answer then comes straight to your chat. Leave it empty and WhatsApp lets her choose who to send it to.</p>
+        </div>
+      </form>
+    </div>
+
+    <aside class="preview-col" aria-label="Preview and link">
+      <p class="legend">Live preview</p>
+      <div class="phone"><iframe id="preview" title="Invite preview"></iframe></div>
+      <div class="out">
+        <div class="linkbox">
+          <input id="link" readonly aria-label="Invite link">
+          <button class="btn btn-primary btn-sm" id="copy" type="button">Copy</button>
+        </div>
+        <div class="out-actions">
+          <a class="btn btn-ghost btn-sm" id="open" target="_blank" rel="noopener">Open ↗</a>
+          <a class="btn btn-wa btn-sm" id="send" target="_blank" rel="noopener">Send on WhatsApp</a>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="common.js"></script>
+  <script src="make.js"></script>
+</body>
+</html>
