@@ -30,6 +30,8 @@
       confetti: ['#7fe0d0', '#ffffff', '#9fd8ff', '#ffe7a8', '#ffc8dd'] },
     plane: { yes: "Caught it, I'm in", stamp: 'Landed safely', go: 'Ready to catch', ambient: 'clouds', ink: '#2b5fae', hearts: 0.4,
       confetti: ['#ffc38a', '#ffffff', '#9fc8ff', '#ff9fb2', '#ffe08a'] },
+    bouquet: { yes: "I'd love to, I'm in", stamp: 'In full bloom', go: 'Let them bloom', ambient: 'motes', ink: '#b8325a', hearts: 0.45,
+      confetti: ['#ffb3c1', '#ffffff', '#ffd6a5', '#b9e4c9', '#ff8fa3'] },
   };
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -1144,6 +1146,244 @@
       if (!alive(run)) return;
       await wait(250);
       showAnswers(run, note);
+    }
+  };
+
+  // Flower bouquet: buds open while she presses and holds, then the little tag becomes the card.
+  const BOUQUET = (() => {
+    const pal = {
+      blush: { kind: 'rose', o: '#fbcdd6', m: '#f5adbd', i: '#ec8ba2', l: '#d9718b' },
+      rose: { kind: 'rose', o: '#f39aae', m: '#e8768f', i: '#d05674', l: '#b8445f' },
+      coral: { kind: 'ranunculus', rings: ['#ffc0aa', '#ffa98f', '#fb9176', '#f27a5f'], l: '#d9624a' },
+      peach: { kind: 'ranunculus', rings: ['#ffe0c4', '#ffcfa9', '#ffbd8e', '#fbaa76'], l: '#e38d5c' },
+      cream: { kind: 'ranunculus', rings: ['#fffaf0', '#fcefd9', '#f7e2c4', '#f0d3ab'], l: '#d8b68b' },
+      peony: { kind: 'peony', layers: ['#fde0e6', '#f9c6d2', '#f3abbd'], l: '#e48aa2' },
+      tulipCoral: { kind: 'tulip', back: '#e26a5a', side: '#ef806c', front: '#fa9784', l: '#c9533f' },
+      tulipPeach: { kind: 'tulip', back: '#ef9563', side: '#f6a978', front: '#ffbe94', l: '#d47d48' },
+    };
+    return {
+      // back row first, so the front flowers overlap them
+      flowers: [
+        { c: pal.tulipCoral, x: 86, y: 136, s: 1.25, rot: -18 },
+        { c: pal.tulipPeach, x: 216, y: 134, s: 1.25, rot: 18 },
+        { c: pal.blush, x: 150, y: 90, r: 36 },
+        { c: pal.coral, x: 78, y: 160, r: 32 },
+        { c: pal.peach, x: 224, y: 162, r: 32 },
+        { c: pal.peony, x: 150, y: 146, r: 45 },
+        { c: pal.rose, x: 106, y: 194, r: 31 },
+        { c: pal.blush, x: 196, y: 194, r: 31 },
+        { c: pal.cream, x: 151, y: 206, r: 25 },
+      ],
+      order: [5, 2, 6, 7, 3, 4, 0, 1, 8],
+      // [from x, from y, to x, to y, round leaves?]
+      sprigs: [[150, 240, 36, 92, true], [150, 240, 266, 88, true], [150, 240, 22, 176, false], [150, 240, 280, 172, false], [150, 240, 112, 42, true], [150, 240, 196, 46, false]],
+      filler: [[64, 112], [238, 108], [150, 56], [44, 150], [258, 150], [116, 128], [186, 126]],
+    };
+  })();
+
+  // A closed loop with n soft bumps: the edge of a ruffled petal layer.
+  function scallop(r, n, amp, phase = 0) {
+    const pt = (a, rr) => `${(Math.cos(a) * rr).toFixed(1)} ${(Math.sin(a) * rr).toFixed(1)}`;
+    let d = `M${pt(phase, r)}`;
+    for (let i = 1; i <= n; i++) {
+      d += `Q${pt(phase + ((i - 0.5) / n) * Math.PI * 2, r + amp * 2)} ${pt(phase + (i / n) * Math.PI * 2, r)}`;
+    }
+    return `${d}Z`;
+  }
+
+  function drawFlower(bloom, bud, f) {
+    const { c, r } = f;
+    const add = (parent, tag, attrs) => parent.appendChild(svgEl(tag, attrs));
+    if (c.kind === 'tulip') {
+      const petal = (d, fill) => add(bloom, 'path', { d, fill, stroke: c.l, 'stroke-width': 0.8 });
+      petal('M-15 -8C-18 -30 -8 -46 0 -48 8 -46 18 -30 15 -8Z', c.back);
+      petal('M0 0C-14 0-21-14-19-32-17-42-10-47-5-47-9-32-6-12 0 0Z', c.side);
+      petal('M0 0C14 0 21-14 19-32 17-42 10-47 5-47 9-32 6-12 0 0Z', c.side);
+      petal('M0 2C-12 2-15-18-10-36-6-44 6-44 10-36 15-18 12 2 0 2Z', c.front);
+      add(bloom, 'path', { d: 'M0 0V-36', stroke: c.l, 'stroke-opacity': 0.3, fill: 'none' });
+      add(bud, 'path', { d: 'M0 0C-9 0-11-18 0-34 11-18 9 0 0 0Z', fill: c.front, stroke: c.l, 'stroke-width': 0.8 });
+      add(bud, 'path', { d: 'M0 2C-7 0-9-6-8-10-4-6-2-4 0-4S4-6 8-10C9-6 7 0 0 2Z', fill: '#6b9a5f' });
+      return;
+    }
+    const main = c.o || c.rings?.[2] || c.layers[1];
+    const s = r / 26;
+    add(bud, 'path', { d: 'M0 -13C8 -9 9 4 0 9C-9 4 -8 -9 0 -13Z', fill: main, stroke: c.l, 'stroke-width': 0.8, transform: `scale(${s.toFixed(2)})` });
+    add(bud, 'path', { d: 'M0 10C-8 8-10 1-9-3-5 1-3 3 0 3S5 1 9-3C10 1 8 8 0 10Z', fill: '#6b9a5f', transform: `scale(${s.toFixed(2)})` });
+    const layer = (rr, n, amp, phase, fill, w = 0.8) =>
+      add(bloom, 'path', { d: scallop(rr, n, amp, phase), fill, stroke: c.l, 'stroke-width': w });
+    if (c.kind === 'rose') {
+      layer(r * 0.8, 6, r * 0.14, 0.2, c.o);
+      layer(r * 0.6, 5, r * 0.12, 0.9, c.m);
+      layer(r * 0.4, 4, r * 0.1, 1.6, c.i);
+      // the tight spiral in the middle
+      let d = '';
+      for (let k = 0; k <= 44; k++) {
+        const t = (k / 44) * Math.PI * 4;
+        const rr = r * (0.04 + (k / 44) * 0.3);
+        d += `${k ? 'L' : 'M'}${(Math.cos(t) * rr).toFixed(1)} ${(Math.sin(t) * rr).toFixed(1)}`;
+      }
+      add(bloom, 'path', { d, fill: 'none', stroke: c.l, 'stroke-width': 1.4, 'stroke-linecap': 'round' });
+    } else if (c.kind === 'ranunculus') {
+      c.rings.forEach((fill, k) => layer(r * (0.92 - k * 0.2), 11 - k * 2, r * 0.05, k * 0.5, fill, 0.6));
+      add(bloom, 'circle', { r: r * 0.13, fill: '#a3be6a', stroke: '#7f9c4c', 'stroke-width': 1 });
+    } else {
+      c.layers.forEach((fill, k) => layer(r * (0.84 - k * 0.2), 7 - k, r * 0.13, k * 0.6, fill));
+      for (let k = 0; k < 9; k++) {
+        const a = k * 2.4;
+        const rr = r * 0.12 * Math.sqrt(k / 9);
+        add(bloom, 'circle', { cx: (Math.cos(a) * rr).toFixed(1), cy: (Math.sin(a) * rr).toFixed(1), r: 1.8, fill: '#f2c95e' });
+      }
+    }
+  }
+
+  function buildBouquet(svg) {
+    const greens = svg.querySelector('.greens');
+    for (const [x0, y0, x1, y1, round] of BOUQUET.sprigs) {
+      const mx = (x0 + x1) / 2 + (y1 - y0) * 0.12;
+      const my = (y0 + y1) / 2 - (x1 - x0) * 0.12;
+      greens.append(svgEl('path', { d: `M${x0} ${y0}Q${mx} ${my} ${x1} ${y1}`, fill: 'none', stroke: '#5e8a6c', 'stroke-width': 1.6 }));
+      for (let k = 0; k < 7; k++) {
+        const t = 0.42 + k * 0.095;
+        const px = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * mx + t * t * x1;
+        const py = (1 - t) ** 2 * y0 + 2 * (1 - t) * t * my + t * t * y1;
+        const side = k % 2 ? 1 : -1;
+        const ang = Math.atan2(y1 - y0, x1 - x0) + side * 1.1;
+        const lx = px + Math.cos(ang) * 6;
+        const ly = py + Math.sin(ang) * 6;
+        const fill = k % 3 ? '#86ad91' : '#9fc0a6';
+        greens.append(round
+          ? svgEl('circle', { cx: lx.toFixed(1), cy: ly.toFixed(1), r: 6.5 - k * 0.35, fill, stroke: '#6a967a', 'stroke-width': 0.8 })
+          : svgEl('ellipse', { cx: lx.toFixed(1), cy: ly.toFixed(1), rx: 3.4, ry: 9, fill, stroke: '#6a967a', 'stroke-width': 0.8,
+            transform: `rotate(${((ang * 180) / Math.PI + 90).toFixed(0)} ${lx.toFixed(1)} ${ly.toFixed(1)})` }));
+      }
+    }
+
+    const blooms = svg.querySelector('.blooms');
+    const flowers = BOUQUET.flowers.map((f, i) => {
+      const g = svgEl('g', { class: `bq-flower ${f.c.kind}`, transform: `translate(${f.x} ${f.y}) rotate(${f.rot || 0}) scale(${f.s || 1})` });
+      g.style.setProperty('--i', i);
+      if (f.c.kind === 'tulip') g.append(svgEl('path', { d: 'M0 0Q3 40 0 90', fill: 'none', stroke: '#5f8a5e', 'stroke-width': 3.5 }));
+      const bud = svgEl('g', { class: 'bud' });
+      const bloom = svgEl('g', { class: 'bloom' });
+      drawFlower(bloom, bud, f);
+      g.append(bud, bloom);
+      blooms.append(g);
+      return g;
+    });
+
+    const filler = svg.querySelector('.filler');
+    BOUQUET.filler.forEach(([x, y], i) => {
+      const g = svgEl('g', { style: `--i: ${i}` });
+      for (let k = 0; k < 7; k++) {
+        const a = -Math.PI / 2 + (k - 3) * 0.42;
+        const len = 9 + (k % 3) * 4;
+        const tx = x + Math.cos(a) * len;
+        const ty = y + 12 + Math.sin(a) * len;
+        g.append(svgEl('path', { d: `M${x} ${y + 12}L${tx.toFixed(1)} ${ty.toFixed(1)}`, stroke: '#7fa287', 'stroke-width': 0.8 }));
+        g.append(svgEl('circle', { cx: tx.toFixed(1), cy: ty.toFixed(1), r: 2.1 + (k % 2) * 0.9, fill: k % 3 ? '#ffffff' : '#fdf3e3' }));
+      }
+      filler.append(g);
+    });
+    return flowers;
+  }
+
+  RENDER.bouquet = run => {
+    const frag = tpl('tpl-bouquet');
+    const wrap = frag.querySelector('.bouquet-wrap');
+    const btn = wrap.querySelector('.bouquet');
+    const svg = btn.querySelector('svg');
+    const tag = svg.querySelector('.tag');
+    const hint = frag.querySelector('.hint');
+    const skip = frag.querySelector('.skip');
+    const flowers = buildBouquet(svg);
+    stage.append(frag);
+    const tagText = svg.querySelector('.tag-text');
+    if (tagText.getComputedTextLength() > 40) {
+      tagText.setAttribute('textLength', 40);
+      tagText.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+    }
+
+    let opened = 0;
+    let done = false;
+    let holdTimer = 0;
+    let autoTimer = 0;
+
+    function bloomNext() {
+      if (done || !alive(run)) return;
+      const g = flowers[BOUQUET.order[opened]];
+      g.classList.add('open');
+      Sfx.bloom(opened);
+      buzz(6);
+      const c = center(g);
+      burstSparkles(c.x, c.y, 4, '#fff3c4');
+      opened++;
+      if (opened === flowers.length) finish();
+    }
+
+    btn.addEventListener('pointerdown', e => {
+      if (done) return;
+      try { btn.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+      wrap.classList.add('warm');
+      bloomNext();
+      clearInterval(holdTimer);
+      holdTimer = setInterval(bloomNext, 300);
+    });
+    const release = () => {
+      clearInterval(holdTimer);
+      wrap.classList.remove('warm');
+      if (!done && opened) hint.textContent = opened < 5 ? 'keep holding… 🌷' : 'almost there, hold a little longer';
+    };
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+    btn.addEventListener('click', e => { if (e.detail === 0) bloomNext(); }); // keyboard
+    skip.addEventListener('click', () => {
+      if (done || autoTimer) return;
+      wrap.classList.add('warm');
+      bloomNext();
+      autoTimer = setInterval(bloomNext, 220);
+    });
+
+    async function finish() {
+      done = true;
+      clearInterval(holdTimer);
+      clearInterval(autoTimer);
+      btn.disabled = true;
+      [hint, skip].forEach(el => el.classList.add('gone'));
+      await wait(650);
+      if (!alive(run)) return;
+      wrap.classList.remove('warm');
+      svg.querySelector('.filler').classList.add('in');
+      Sfx.chord();
+      buzz([20, 40, 30]);
+      const r = svg.getBoundingClientRect();
+      burstSparkles(r.left + r.width / 2, r.top + r.height * 0.33, 22, '#fff3c4');
+      Ambient.start('petals', { fade: true });
+      await wait(1300);
+      if (!alive(run)) return;
+      tag.classList.add('lift');
+      Sfx.paper();
+      await wait(700);
+      if (!alive(run)) return;
+
+      const from = tag.querySelector('.tag-card').getBoundingClientRect();
+      tag.style.visibility = 'hidden';
+      [hint, skip].forEach(el => el.remove());
+      ghostOut(wrap, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(40px) scale(.96)' }], 800);
+      const cardFrag = tpl('tpl-bouquet-card');
+      const card = cardFrag.querySelector('.florist-card');
+      stage.append(cardFrag);
+      card.focus({ preventScroll: true });
+      await flipFrom(card, from, 900);
+      if (!alive(run)) return;
+      card.classList.add('in');
+      await wait(1300);
+      if (!alive(run)) return;
+      const note = card.querySelector('[data-type="note"]');
+      if (note) await type(note, data.note, run);
+      if (!alive(run)) return;
+      await wait(250);
+      showAnswers(run, card);
     }
   };
 

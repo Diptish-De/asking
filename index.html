@@ -35,6 +35,7 @@
       <button type="button" data-style="stars" aria-label="Constellation" title="Constellation">🌌</button>
       <button type="button" data-style="bottle" aria-label="Message in a bottle" title="Message in a bottle">🌊</button>
       <button type="button" data-style="plane" aria-label="Paper plane" title="Paper plane"><svg class="pp-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#c5cfe0" d="M22.5 2 9.2 13.4 13 22Z"/><path fill="#94a2ba" d="M9.2 13.4 9.6 19.6 11.6 17.8Z"/><path fill="#fff" d="M22.5 2 1.5 10.6 9.2 13.4Z"/></svg></button>
+      <button type="button" data-style="bouquet" aria-label="Flower bouquet" title="Flower bouquet">💐</button>
     </div>
     <a href="make.html">Make yours →</a>
   </nav>
@@ -623,6 +624,99 @@
         <svg class="nb-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S4 15.6 2.6 10.4C1.7 7 4 4 7.1 4c2 0 3.6 1.2 4.9 3.1C13.3 5.2 14.9 4 16.9 4 20 4 22.3 7 21.4 10.4 20 15.6 12 20.5 12 20.5Z"/></svg>
       </p>
       <p class="ps reveal-item">P.S. It took me 14 tries to fold this.</p>
+    </article>
+  </template>
+
+  <!-- ───────── Style 11: flower bouquet ───────── -->
+  <template id="tpl-bouquet">
+    <p class="scene-title">Freshly picked for <span data-f="to"></span></p>
+    <div class="bouquet-wrap">
+      <span class="sunlight" aria-hidden="true"></span>
+      <button class="bouquet" type="button" aria-label="Let the flowers bloom">
+        <svg viewBox="0 0 300 380" aria-hidden="true">
+          <defs>
+            <linearGradient id="bq-kraft" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#b3865a"/>
+              <stop offset=".5" stop-color="#d3a979"/>
+              <stop offset="1" stop-color="#a5784d"/>
+            </linearGradient>
+            <linearGradient id="bq-front" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#d2a77a"/>
+              <stop offset=".55" stop-color="#e9c99e"/>
+              <stop offset="1" stop-color="#c08f61"/>
+            </linearGradient>
+            <linearGradient id="bq-tissue" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fde6e9"/>
+              <stop offset="1" stop-color="#f0b6c0"/>
+            </linearGradient>
+            <linearGradient id="bq-satin" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f293a7"/>
+              <stop offset=".5" stop-color="#da627e"/>
+              <stop offset="1" stop-color="#b94563"/>
+            </linearGradient>
+          </defs>
+          <path d="M150 344L20 116C60 88 104 84 150 98 196 84 240 88 280 116Z" fill="url(#bq-kraft)"/>
+          <path d="M150 344L62 132M150 344L238 132M150 344L150 100" fill="none" stroke="rgba(90,55,25,.16)"/>
+          <path d="M150 330L34 140C78 116 118 124 150 134 182 124 222 116 266 140Z" fill="url(#bq-tissue)"/>
+          <g class="greens"></g>
+          <g class="blooms"></g>
+          <g class="filler"></g>
+          <path d="M145 348l-5 26M151 350l1 27M157 348l6 25" stroke="#5f8a5e" stroke-width="4" stroke-linecap="round"/>
+          <path d="M150 358L54 204C100 236 200 236 246 204Z" fill="url(#bq-front)"/>
+          <path d="M54 204C100 236 200 236 246 204" fill="none" stroke="rgba(255,242,220,.75)" stroke-width="2"/>
+          <path d="M150 358L116 226" fill="none" stroke="rgba(110,70,30,.22)" stroke-width="1.5"/>
+          <g>
+            <path d="M150 298C128 276 102 282 108 298 114 314 136 308 150 298Z" fill="url(#bq-satin)"/>
+            <path d="M150 298C172 276 198 282 192 298 186 314 164 308 150 298Z" fill="url(#bq-satin)"/>
+            <path d="M118 292C124 290 134 292 142 296M182 292C176 290 166 292 158 296" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M147 300L130 342 138 338 143 346 152 302Z" fill="#c24d69"/>
+            <path d="M153 300L170 342 162 338 157 346 148 302Z" fill="#b8445f"/>
+            <ellipse cx="150" cy="299" rx="8" ry="7" fill="#e0728b"/>
+          </g>
+          <path d="M156 302C168 310 184 314 194 322" fill="none" stroke="#e0c3a0" stroke-width="1.4"/>
+          <g transform="translate(196 318) rotate(12)">
+            <g class="tag">
+              <path class="tag-card" d="M-23 6L-16 -1H16L23 6V36H-23Z" fill="#fffaf2" stroke="#e4cdb2"/>
+              <circle cx="0" cy="4" r="2.2" fill="#e3cfb8"/>
+              <text class="tag-text" x="0" y="25" text-anchor="middle">for <tspan data-f="to"></tspan></text>
+            </g>
+          </g>
+        </svg>
+      </button>
+    </div>
+    <p class="hint">press and hold to let them bloom</p>
+    <button class="skip" type="button">or bloom them all</button>
+  </template>
+
+  <template id="tpl-bouquet-card">
+    <article class="florist-card paper" tabindex="-1">
+      <svg class="fc-string" viewBox="0 0 96 70" aria-hidden="true">
+        <path d="M45 62C38 42 28 20 48 7 68 20 58 42 51 62" fill="none" stroke="#d9627e" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M45 62C38 42 28 20 48 7" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1" stroke-linecap="round"/>
+      </svg>
+      <div class="fc-paper">
+        <span class="fc-frame" aria-hidden="true"></span>
+        <span class="fc-hole" aria-hidden="true"></span>
+        <p class="kicker reveal-item">Freshly picked · <span data-f="stampDate"></span></p>
+        <p class="greet reveal-item">Dear <span data-f="to"></span>,</p>
+        <p class="fc-line reveal-item">The flowers are just an excuse. What I really wanted to ask:</p>
+        <h1 class="headline reveal-item"><span data-f="what"></span><em>?</em></h1>
+        <dl class="details reveal-item">
+          <div><dt>When</dt><dd><span data-f="when"></span> <span class="soon" data-if="countdown" data-f="countdown"></span></dd></div>
+          <div><dt>Where</dt><dd data-f="where"></dd></div>
+        </dl>
+        <p class="note" data-if="note" data-type="note"></p>
+        <p class="sign reveal-item">— <span data-f="from"></span></p>
+        <div class="floriography reveal-item">
+          <p>In the language of flowers</p>
+          <ul>
+            <li><i style="--c: #f39aae"></i><span><b>Roses</b> admiration</span></li>
+            <li><i style="--c: #fb9176"></i><span><b>Ranunculus</b> I'm dazzled by you</span></li>
+            <li><i style="--c: #f9c6d2"></i><span><b>Peonies</b> happy times ahead</span></li>
+            <li><i style="--c: #f6a978"></i><span><b>Tulips</b> I care about you</span></li>
+          </ul>
+        </div>
+      </div>
     </article>
   </template>
 

@@ -777,6 +777,11 @@ const Fx = (() => {
         noise({ dur: 0.07, vol: 0.16, freq: 1900, q: 1 });
         tone(240, { dur: 0.09, vol: 0.07, to: 140 });
       },
+      // A bud opening: a soft rustle under a music-box note that climbs with each flower.
+      bloom(i = 0) {
+        noise({ dur: 0.18, vol: 0.025, freq: 2600, to: 4400, q: 0.8 });
+        this.note(i, 0.055);
+      },
       // A crisp fold opening.
       fold() {
         noise({ dur: 0.1, vol: 0.07, freq: 3400, q: 0.8 });
