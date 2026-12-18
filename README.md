@@ -3,14 +3,22 @@
 A tiny site for asking someone out, one small plan at a time.
 
 - **make.html**: you fill in the plan (who, what, when, where, a note) and pick how it opens. You get a link.
-- **index.html**: what she sees when she opens the link. There are three ways it can open:
-  - 💌 **Sealed letter**: a wax-sealed envelope she taps open
-  - ✈️ **Boarding pass**: a ticket that flips over to show "Flight TEA-1218, Seat: next to me"
-  - ✨ **Scratch card**: she scratches off the gold to reveal "You've won: Tea, with you"
-  - 🎲 **Surprise me**: picks one of the three at random
+- **index.html**: what she sees when she opens the link. It starts with a short typed intro
+  ("Hey Anushka, …"), then opens in one of four styles, each with its own animated world:
+  - 💌 **Sealed letter** (candlelight): she breaks a wax seal, the letter slides out, the note writes itself
+  - ✈️ **Boarding pass** (night sky): a foil-stamped cover flips into a ticket, a plane flies the route
+  - ✨ **Scratch card** (glitter): she scratches the gold off a golden ticket, with sparkles
+  - 🥠 **Fortune cookie** (lanterns): three taps to crack it, crumbs fly, the fortune slip unrolls
+  - 🎲 **Surprise me**: picks one at random
 
 She answers with **I'm in**, **Yes, but another time** (she types a time), or **Not today**.
+On yes, an ink stamp lands on the card and confetti goes off. If you picked a date and time,
+she gets a live countdown and buttons to add it to Google, Apple or Outlook calendar.
 Each answer opens WhatsApp with a reply already typed, sent to your number if you added it.
+
+There are soft sound effects (made in the browser, no audio files) with a mute button,
+and on Android the phone gives small vibrations on taps.
+Anyone who has "reduce motion" turned on gets a calm version without the big animations.
 
 Nothing is stored anywhere. The whole invite is encoded in the part of the link after `#`.
 So nothing personal ever goes into this repo, and old links keep working.
@@ -45,5 +53,8 @@ The live site updates about a minute after the push.
 ## Make it yours
 
 - New plan ideas or note lines: edit `PRESETS` and `LINES` at the top of `make.js`
-- Colours and fonts: the variables at the top of `style.css`
+- Fortunes and default opening lines: `FORTUNES` and `STYLE_INFO` in `common.js`
+- Stamp words, button labels, confetti colours per style: `META` at the top of `invite.js`
+- Colours and fonts: the variables at the top of `style.css` (one block per style)
+- Background particles and sound effects: `fx.js`
 - Wording on the cards (for example "Spontaneous Air" or "Just your stories"): `index.html`

@@ -1,109 +1,319 @@
 (() => {
+  const { Ambient, Sfx, celebrate, sparkle, burstSparkles, crumbs, buzz, reduceMotion } = Fx;
   const stage = document.getElementById('stage');
   const demoBar = document.getElementById('demo-bar');
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const wait = ms => new Promise(resolve => setTimeout(resolve, reduceMotion ? 0 : ms));
+  const soundBtn = document.getElementById('sound');
+  const themeColor = document.querySelector('meta[name="theme-color"]');
 
-  const YES_LABEL = { letter: "I'm in", ticket: 'Count me aboard', scratch: 'Claim my prize' };
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const wait = ms => sleep(reduceMotion ? Math.min(ms, 60) : ms);
+  const rand = (a, b) => a + Math.random() * (b - a);
 
-  let data, style, isDemo;
-  let runId = 0; // bumps on every re-render so stale animations stop
+  const META = {
+    letter: { yes: "I'm in", stamp: 'Accepted', go: 'Open it', ambient: 'motes', ink: '#b3261e',
+      confetti: ['#f6c177', '#e8834f', '#fff1dc', '#d9534f', '#f3a683'] },
+    ticket: { yes: 'Count me aboard', stamp: 'Checked in', go: 'Show me', ambient: 'stars', ink: '#1d4e89',
+      confetti: ['#f2c14e', '#ffffff', '#8ecae6', '#e76f51', '#ffd6a5'] },
+    scratch: { yes: 'Claim my prize', stamp: 'Claimed', go: "Let's see", ambient: 'glitter', ink: '#a1236b',
+      confetti: ['#f7d58b', '#f07ab3', '#ffffff', '#c77dff', '#ffb3c6'] },
+    fortune: { yes: 'Make it come true', stamp: 'It is written', go: 'Crack it open', ambient: 'lanterns', ink: '#b3261e',
+      confetti: ['#f4b942', '#e63946', '#ffd6a5', '#ffffff', '#ff8c42'] },
+  };
+
+  let data;
+  let style;
+  let isDemo;
+  let runId = 0;
+  let ticker = 0;
+  const alive = run => run === runId;
+
+  // ───────────────────────── helpers ─────────────────────────
 
   // Clone a <template>, drop empty optional bits, fill [data-f] fields as plain text.
   function tpl(id) {
     const frag = document.getElementById(id).content.cloneNode(true);
     frag.querySelectorAll('[data-if]').forEach(el => { if (!data[el.dataset.if]) el.remove(); });
     frag.querySelectorAll('[data-f]').forEach(el => { el.textContent = data[el.dataset.f] ?? ''; });
+    frag.querySelectorAll('.reveal-item').forEach((el, i) => el.style.setProperty('--i', i));
     return frag;
   }
 
-  function boot(forcedStyle) {
-    runId++;
+  // Types text into el without moving the layout: the untyped rest is there, just invisible.
+  async function type(el, text, run, skipped = () => false) {
+    if (reduceMotion) {
+      el.textContent = text;
+      return;
+    }
+    const chars = [...text];
+    const shown = document.createElement('span');
+    const caret = document.createElement('span');
+    const rest = document.createElement('span');
+    caret.className = 'caret';
+    rest.className = 'ghost-text';
+    rest.textContent = text;
+    el.replaceChildren(shown, caret, rest);
+    for (let i = 1; i <= chars.length; i++) {
+      if (!alive(run)) return;
+      if (skipped()) break;
+      shown.textContent = chars.slice(0, i).join('');
+      rest.textContent = chars.slice(i).join('');
+      const ch = chars[i - 1];
+      await sleep(/[,.!?…]/.test(ch) ? 220 : ch === ' ' ? 30 : rand(34, 70));
+    }
+    el.textContent = text;
+  }
+
+  // Animate an element from where something else was (rect) into its own place.
+  function flipFrom(el, rect, duration = 750) {
+    const to = el.getBoundingClientRect();
+    const s = rect.width / to.width;
+    const anim = el.animate(
+      [
+        { transformOrigin: 'top left', transform: `translate(${rect.left - to.left}px, ${rect.top - to.top}px) scale(${s})` },
+        { transformOrigin: 'top left', transform: 'none' },
+      ],
+      { duration: reduceMotion ? 1 : duration, easing: 'cubic-bezier(.2,.8,.2,1)' },
+    );
+    // Don't hang the story if the browser never reports the end (e.g. a hidden tab).
+    return Promise.race([anim.finished.catch(() => {}), wait(duration + 80)]);
+  }
+
+  // Lift an element out of the layout and fade it away where it stands.
+  function ghostOut(el, keyframes, duration = 600) {
+    const r = el.getBoundingClientRect();
+    Object.assign(el.style, {
+      position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`,
+      margin: '0', zIndex: '0', animation: 'none',
+    });
+    el.classList.add('fx-ghost');
+    document.body.append(el);
+    el.animate(keyframes, { duration: reduceMotion ? 1 : duration, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' })
+      .finished.then(() => el.remove(), () => el.remove());
+  }
+
+  function center(el) {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
+  // ───────────────────────── boot ─────────────────────────
+
+  function boot({ forcedStyle, skipIntro = false } = {}) {
+    const run = ++runId;
+    clearInterval(ticker);
     const raw = location.hash.slice(1);
     const decoded = raw ? Invite.decode(raw) : null;
     isDemo = !decoded;
-    data = Invite.normalize(decoded || Invite.DEMO);
+    data = Invite.normalize(decoded || Invite.demo());
 
     style = forcedStyle || data.style;
-    if (!Invite.STYLES.includes(style)) {
-      style = Invite.STYLES[Math.floor(Math.random() * Invite.STYLES.length)];
-    }
+    if (!Invite.STYLES.includes(style)) style = Invite.STYLES[Math.floor(Math.random() * Invite.STYLES.length)];
 
+    document.body.dataset.theme = style;
     document.body.classList.toggle('is-demo', isDemo);
     demoBar.hidden = !isDemo;
-    demoBar.querySelectorAll('[data-style]').forEach(b => {
-      b.setAttribute('aria-pressed', String(b.dataset.style === style));
-    });
-    if (!isDemo) document.title = `For ${data.to} 💌`;
+    demoBar.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === style)));
+    document.title = isDemo ? "You've got an invite 💌" : `For ${data.to} 💌`;
 
+    Ambient.start(META[style].ambient);
+    themeColor.content = getComputedStyle(document.body).getPropertyValue('--bg2').trim() || '#140c08';
+    document.querySelectorAll('.fx-ghost').forEach(el => el.remove());
     stage.replaceChildren();
-    stage.dataset.style = style;
-    RENDER[style]();
+
+    (skipIntro ? Promise.resolve() : intro(run)).then(() => {
+      if (alive(run)) RENDER[style](run);
+    });
   }
 
+  async function intro(run) {
+    const frag = tpl('tpl-intro');
+    const el = frag.querySelector('.intro');
+    const hey = el.querySelector('.intro-hey');
+    const line = el.querySelector('.intro-line');
+    const go = el.querySelector('.intro-go');
+    el.querySelector('.intro-go-label').textContent = META[style].go;
+    stage.append(frag);
+
+    let skipped = false;
+    const skip = () => { skipped = true; };
+    el.addEventListener('pointerdown', skip);
+
+    await wait(450);
+    await type(hey, `Hey ${data.to},`, run, () => skipped);
+    if (!skipped) await wait(380);
+    await type(line, data.intro || Invite.STYLE_INFO[style].opener, run, () => skipped);
+    el.removeEventListener('pointerdown', skip);
+    if (!alive(run)) return;
+
+    go.hidden = false;
+    go.focus({ preventScroll: true });
+    await new Promise(resolve => go.addEventListener('click', () => {
+      Sfx.unlock(); // must happen inside the tap for phones to allow sound
+      Sfx.whoosh();
+      buzz(12);
+      resolve();
+    }, { once: true }));
+    if (!alive(run)) return;
+    el.classList.add('leaving');
+    await wait(550);
+    el.remove();
+  }
+
+  // ───────────────────────── the four styles ─────────────────────────
+
   const RENDER = {
-    letter() {
+    letter(run) {
       const frag = tpl('tpl-letter');
       const env = frag.querySelector('.envelope');
       const hint = frag.querySelector('.hint');
       stage.append(frag);
 
       env.addEventListener('click', async () => {
-        const run = runId;
+        Sfx.pop();
+        buzz(15);
+        env.classList.add('unsealed');
+        hint.classList.add('gone');
+        await wait(300);
+        if (!alive(run)) return;
         env.classList.add('open');
+        Sfx.paper();
+        await wait(620);
+        if (!alive(run)) return;
+        env.classList.add('pulled');
+        Sfx.whoosh();
+        await wait(850);
+        if (!alive(run)) return;
+
+        const peek = env.querySelector('.env-letter');
+        const from = peek.getBoundingClientRect();
+        peek.style.visibility = 'hidden';
         hint.remove();
-        await wait(750);
-        if (run !== runId) return;
-        env.classList.add('gone');
-        await wait(400);
-        if (run !== runId) return;
-        env.remove();
+        ghostOut(env, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(90px) scale(.9)', opacity: 0 }], 650);
+
         const card = tpl('tpl-letter-card');
         const letter = card.querySelector('.letter');
         stage.append(card);
         letter.focus({ preventScroll: true });
-        await wait(500);
-        if (run !== runId) return;
-        showAnswers();
+        await flipFrom(letter, from, 800);
+        if (!alive(run)) return;
+        letter.classList.add('in');
+        await wait(650);
+        const note = letter.querySelector('[data-type="note"]');
+        if (note) await type(note, data.note, run);
+        if (!alive(run)) return;
+        await wait(200);
+        showAnswers(run, letter);
       }, { once: true });
     },
 
-    ticket() {
+    ticket(run) {
       const frag = tpl('tpl-ticket');
       const flip = frag.querySelector('.flip');
       const front = flip.querySelector('.front');
-      const back = flip.querySelector('.back');
+      const pass = flip.querySelector('.pass');
       stage.append(frag);
 
       front.addEventListener('click', async () => {
-        const run = runId;
+        Sfx.whoosh();
+        buzz(15);
         flip.classList.add('flipped');
         front.setAttribute('aria-hidden', 'true');
         front.tabIndex = -1;
-        back.removeAttribute('aria-hidden');
-        back.focus({ preventScroll: true });
-        await wait(950);
-        if (run !== runId) return;
-        showAnswers();
+        pass.removeAttribute('aria-hidden');
+        pass.focus({ preventScroll: true });
+        await wait(700);
+        if (!alive(run)) return;
+        pass.classList.add('in');
+        await wait(1500);
+        if (!alive(run)) return;
+        showAnswers(run, pass);
       }, { once: true });
     },
 
-    scratch() {
+    scratch(run) {
       const frag = tpl('tpl-scratch');
       const wrap = frag.querySelector('.scratch');
+      const golden = frag.querySelector('.golden');
       const extras = [frag.querySelector('.hint'), frag.querySelector('.skip')];
-      const skip = extras[1];
       stage.append(frag);
 
-      const run = runId;
       const card = scratchCard(wrap, async () => {
         extras.forEach(el => el.remove());
-        wrap.querySelector('.scratch-card').focus({ preventScroll: true });
-        await wait(500);
-        if (run !== runId) return;
-        showAnswers();
+        const c = center(golden);
+        burstSparkles(c.x, c.y, 18, '#f7d58b');
+        Sfx.chime();
+        golden.focus({ preventScroll: true });
+        await wait(700);
+        if (!alive(run)) return;
+        showAnswers(run, golden);
       });
-      skip.addEventListener('click', () => card.reveal());
+      extras[1].addEventListener('click', () => card.reveal());
+    },
+
+    fortune(run) {
+      const frag = tpl('tpl-fortune');
+      const wrap = frag.querySelector('.cookie-wrap');
+      const cookie = frag.querySelector('.cookie');
+      const svg = cookie.querySelector('svg');
+      const strip = frag.querySelector('.strip');
+      const hint = frag.querySelector('.hint');
+      const dots = [...frag.querySelectorAll('.taps i')];
+      const skip = frag.querySelector('.skip');
+      stage.append(frag);
+
+      const HINTS = ['tap to crack it', 'harder…', 'one more!'];
+      let taps = 0;
+      let opened = false;
+
+      const wobble = amount => svg.animate(
+        [0, -amount, amount * 0.8, -amount * 0.5, amount * 0.25, 0].map(a => ({ transform: `rotate(${a}deg)` })),
+        { duration: 450, easing: 'ease-out' },
+      );
+
+      async function open() {
+        if (opened) return;
+        opened = true;
+        const c = center(cookie);
+        cookie.classList.add('cracked');
+        cookie.disabled = true;
+        Sfx.crack(1.3);
+        buzz([25, 30, 45]);
+        crumbs(c.x, c.y);
+        [hint, skip, ...dots].forEach(el => el.classList.add('gone'));
+        await wait(260);
+        if (!alive(run)) return;
+        strip.classList.add('out');
+        Sfx.paper();
+        await wait(1500);
+        if (!alive(run)) return;
+
+        const from = strip.getBoundingClientRect();
+        strip.style.visibility = 'hidden';
+        const slipFrag = tpl('tpl-fortune-slip');
+        const slip = slipFrag.querySelector('.slip');
+        wrap.replaceWith(slipFrag);
+        [hint, skip, dots[0].parentElement].forEach(el => el.remove());
+        slip.focus({ preventScroll: true });
+        await flipFrom(slip, from, 750);
+        if (!alive(run)) return;
+        slip.classList.add('in');
+        await wait(1100);
+        if (!alive(run)) return;
+        showAnswers(run, slip);
+      }
+
+      cookie.addEventListener('click', () => {
+        if (opened) return;
+        taps++;
+        dots.slice(0, taps).forEach(d => d.classList.add('on'));
+        if (taps >= 3) return open();
+        cookie.classList.add(`taps-${taps}`);
+        hint.textContent = HINTS[taps];
+        wobble(taps === 1 ? 5 : 9);
+        Sfx.crack(taps * 0.35);
+        buzz(taps * 10);
+      });
+      skip.addEventListener('click', open);
     },
   };
 
@@ -116,6 +326,8 @@
     let done = false;
     let last = null;
     let moves = 0;
+    let lastFx = 0;
+    let lastBuzz = 0;
 
     function paint() {
       const { width: w, height: h } = wrap.getBoundingClientRect();
@@ -126,27 +338,61 @@
       ctx.globalCompositeOperation = 'source-over';
 
       const gold = ctx.createLinearGradient(0, 0, w, h);
-      gold.addColorStop(0, '#c99d55');
-      gold.addColorStop(0.45, '#f1d9a0');
-      gold.addColorStop(0.55, '#e8cd8f');
-      gold.addColorStop(1, '#bb8c45');
+      gold.addColorStop(0, '#b98a3e');
+      gold.addColorStop(0.3, '#f3dca2');
+      gold.addColorStop(0.5, '#d8b067');
+      gold.addColorStop(0.72, '#f6e3b0');
+      gold.addColorStop(1, '#a87a2f');
       ctx.fillStyle = gold;
       ctx.fillRect(0, 0, w, h);
 
-      for (let i = 0; i < 90; i++) {
-        ctx.fillStyle = `rgba(255,255,255,${(Math.random() * 0.55).toFixed(2)})`;
+      // embossed diagonal pattern
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate(-Math.PI / 7);
+      ctx.font = '600 14px "DM Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let y = -h; y < h; y += 34) {
+        for (let x = -w; x < w; x += 46) {
+          const ox = (Math.round(y / 34) % 2) * 23;
+          ctx.fillStyle = 'rgba(255,255,255,.28)';
+          ctx.fillText('✦', x + ox - 0.6, y - 0.6);
+          ctx.fillStyle = 'rgba(110,74,20,.22)';
+          ctx.fillText('✦', x + ox + 0.6, y + 0.6);
+        }
+      }
+      ctx.restore();
+
+      for (let i = 0; i < 110; i++) {
+        ctx.fillStyle = `rgba(255,255,255,${(Math.random() * 0.6).toFixed(2)})`;
         ctx.beginPath();
-        ctx.arc(Math.random() * w, Math.random() * h, Math.random() * 1.6 + 0.3, 0, Math.PI * 2);
+        ctx.arc(Math.random() * w, Math.random() * h, Math.random() * 1.4 + 0.3, 0, 6.283);
         ctx.fill();
       }
 
-      ctx.fillStyle = 'rgba(92, 62, 24, .8)';
+      // centre label plate
+      const pw = Math.min(230, w - 40);
+      const ph = 86;
+      ctx.fillStyle = 'rgba(255,248,225,.35)';
+      ctx.strokeStyle = 'rgba(110,74,20,.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect((w - pw) / 2, (h - ph) / 2, pw, ph, 14);
+      ctx.fill();
+      ctx.stroke();
+
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '700 13px "DM Sans", system-ui, sans-serif';
-      ctx.fillText('S C R A T C H   H E R E', w / 2, h / 2 - 16);
-      ctx.font = '700 32px Caveat, cursive';
-      ctx.fillText('go on…', w / 2, h / 2 + 16);
+      const emboss = (text, font, y) => {
+        ctx.font = font;
+        ctx.fillStyle = 'rgba(255,255,255,.6)';
+        ctx.fillText(text, w / 2 - 1, y - 1);
+        ctx.fillStyle = 'rgba(92,60,16,.85)';
+        ctx.fillText(text, w / 2, y);
+      };
+      emboss('S C R A T C H   M E', '800 13px "DM Sans", system-ui, sans-serif', h / 2 - 16);
+      emboss('something good is under here', '700 22px Caveat, cursive', h / 2 + 14);
 
       ctx.globalCompositeOperation = 'destination-out';
       ctx.lineCap = 'round';
@@ -161,14 +407,29 @@
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
 
+    function feedback(e) {
+      const now = performance.now();
+      if (now - lastFx > 45) {
+        lastFx = now;
+        sparkle(e.clientX, e.clientY, '#fbe7a8');
+        Sfx.scratch();
+      }
+      if (now - lastBuzz > 140) {
+        lastBuzz = now;
+        buzz(4);
+      }
+    }
+
     canvas.addEventListener('pointerdown', e => {
       if (done) return;
+      if (!touched) Sfx.unlock();
       touched = true;
       last = pos(e);
-      canvas.setPointerCapture(e.pointerId);
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
       ctx.beginPath();
       ctx.arc(last.x, last.y, BRUSH, 0, Math.PI * 2);
       ctx.fill();
+      feedback(e);
     });
 
     canvas.addEventListener('pointermove', e => {
@@ -179,6 +440,7 @@
       ctx.lineTo(p.x, p.y);
       ctx.stroke();
       last = p;
+      feedback(e);
       if (++moves % 10 === 0) check();
     });
 
@@ -219,18 +481,28 @@
     return { reveal };
   }
 
-  function showAnswers() {
+  // ───────────────────────── her answer ─────────────────────────
+
+  function showAnswers(run, card) {
+    if (!alive(run)) return;
     const frag = tpl('tpl-answers');
     const box = frag.querySelector('.answers');
     const yes = box.querySelector('[data-yes]');
     const form = box.querySelector('.time-form');
     const input = form.querySelector('input');
 
-    yes.textContent = `${YES_LABEL[style]} ${data.emoji}`;
+    yes.textContent = `${META[style].yes} ${data.emoji}`;
 
     yes.addEventListener('click', () => {
-      celebrate();
-      reply(box, {
+      Sfx.thump();
+      buzz([30, 40, 70]);
+      stamp(card);
+      setTimeout(() => {
+        Sfx.chime();
+        celebrate(META[style].confetti);
+      }, 260);
+      reply(run, box, card, {
+        yes: true,
         icon: data.emoji,
         title: "Yay, it's a plan!",
         body: "One tap below and it's official.",
@@ -239,6 +511,7 @@
     });
 
     box.querySelector('[data-later]').addEventListener('click', () => {
+      Sfx.tap();
       form.hidden = false;
       input.focus();
     });
@@ -247,7 +520,8 @@
       e.preventDefault();
       const t = input.value.trim();
       if (!t) return input.focus();
-      reply(box, {
+      Sfx.soft();
+      reply(run, box, card, {
         icon: '🗓️',
         title: 'Rescheduled, not cancelled.',
         body: `“${t}”, noted. Send it over and it's settled.`,
@@ -256,7 +530,8 @@
     });
 
     box.querySelector('[data-no]').addEventListener('click', () => {
-      reply(box, {
+      Sfx.soft();
+      reply(run, box, card, {
         icon: '🌿',
         title: 'No worries at all.',
         body: 'Thanks for opening it. Hope the rest of your day is lovely.',
@@ -268,7 +543,38 @@
     box.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
   }
 
-  function reply(box, { icon, title, body, msg }) {
+  function stamp(card) {
+    card.querySelector('.ink-stamp')?.remove();
+    const el = document.createElement('div');
+    el.className = 'ink-stamp';
+    el.style.color = META[style].ink;
+    el.setAttribute('aria-hidden', 'true');
+    const big = document.createElement('span');
+    big.textContent = META[style].stamp;
+    const small = document.createElement('small');
+    small.textContent = data.stampDate;
+    el.append(big, small);
+    card.append(el);
+    if (!reduceMotion) {
+      // `translate` (not `transform`) so it never fights the boarding pass's flip
+      card.animate(
+        [{ translate: '0 0' }, { translate: '0 4px' }, { translate: '-2px -1px' }, { translate: '0 0' }],
+        { duration: 260, delay: 160, easing: 'ease-out' },
+      );
+    }
+  }
+
+  function formatLeft(ms) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    const d = Math.floor(s / 86400);
+    const h = Math.floor((s % 86400) / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    const p = n => String(n).padStart(2, '0');
+    return d ? `${d}d ${p(h)}h ${p(m)}m` : `${p(h)}:${p(m)}:${p(sec)}`;
+  }
+
+  function reply(run, box, card, { yes = false, icon, title, body, msg }) {
     const frag = tpl('tpl-reply');
     const panel = frag.querySelector('.reply');
     panel.querySelector('.reply-icon').textContent = icon;
@@ -277,7 +583,33 @@
     const wa = panel.querySelector('.btn-wa');
     wa.href = Invite.waLink(data.wa, msg);
 
+    clearInterval(ticker);
+    if (yes && data.date && data.date > new Date()) {
+      const cd = panel.querySelector('.countdown');
+      const out = cd.querySelector('strong');
+      const update = () => {
+        const left = data.date - new Date();
+        if (left <= 0 || !alive(run)) {
+          clearInterval(ticker);
+          out.textContent = "It's time!";
+          return;
+        }
+        out.textContent = formatLeft(left);
+      };
+      cd.hidden = false;
+      update();
+      ticker = setInterval(update, 1000);
+
+      const cal = panel.querySelector('.cal');
+      cal.hidden = false;
+      cal.querySelector('[data-gcal]').href = Invite.googleCalendarUrl(data);
+      cal.querySelector('[data-ics]').href = Invite.icsDataUrl(data);
+    }
+
     panel.querySelector('[data-change]').addEventListener('click', () => {
+      Sfx.tap();
+      clearInterval(ticker);
+      card.querySelector('.ink-stamp')?.remove();
       box.querySelector('.time-form').hidden = true;
       panel.replaceWith(box);
     });
@@ -287,35 +619,24 @@
     panel.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
   }
 
-  function celebrate() {
-    if (reduceMotion) return;
-    const bits = [data.emoji, '✨', '💛', '🎉', '✨', '💫'];
-    for (let i = 0; i < 34; i++) {
-      const el = document.createElement('span');
-      el.className = 'bit';
-      el.textContent = bits[i % bits.length];
-      document.body.append(el);
+  // ───────────────────────── controls ─────────────────────────
 
-      const angle = Math.random() * Math.PI * 2;
-      const dist = 110 + Math.random() * 200;
-      const x = Math.cos(angle) * dist;
-      const y = Math.sin(angle) * dist - 90;
-      const spin = Math.random() * 360 - 180;
-
-      el.animate(
-        [
-          { transform: 'translate(-50%, -50%) scale(.3)', opacity: 1 },
-          { transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) rotate(${spin / 2}deg) scale(1)`, opacity: 1, offset: 0.45 },
-          { transform: `translate(calc(-50% + ${x * 1.15}px), calc(-50% + ${y + 260}px)) rotate(${spin}deg) scale(.9)`, opacity: 0 },
-        ],
-        { duration: 1500 + Math.random() * 700, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' },
-      ).onfinish = () => el.remove();
-    }
+  function syncSound() {
+    soundBtn.setAttribute('aria-pressed', String(!Sfx.muted));
+    soundBtn.classList.toggle('muted', Sfx.muted);
   }
+  soundBtn.addEventListener('click', () => {
+    Sfx.setMuted(!Sfx.muted);
+    syncSound();
+    if (!Sfx.muted) Sfx.tap();
+  });
+  syncSound();
 
   demoBar.addEventListener('click', e => {
     const b = e.target.closest('[data-style]');
-    if (b) boot(b.dataset.style);
+    if (!b) return;
+    Sfx.unlock();
+    boot({ forcedStyle: b.dataset.style, skipIntro: true });
   });
   window.addEventListener('hashchange', () => boot());
 

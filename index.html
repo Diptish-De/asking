@@ -9,49 +9,71 @@
   <meta property="og:description" content="Open it. It's short, I promise.">
   <meta property="og:type" content="website">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#f7f0e5">
+  <meta name="theme-color" content="#140c08">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💌</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400..700&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400..800&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
-<body class="invite-page">
+<body class="invite-page" data-theme="letter">
 
-  <nav class="demo-bar" id="demo-bar" hidden aria-label="Demo controls">
-    <span class="demo-label">Demo:</span>
-    <button type="button" data-style="letter">Letter</button>
-    <button type="button" data-style="ticket">Ticket</button>
-    <button type="button" data-style="scratch">Scratch</button>
+  <button class="sound-toggle" id="sound" type="button" aria-label="Sound effects" aria-pressed="true">
+    <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </button>
+
+  <nav class="demo-bar" id="demo-bar" hidden aria-label="Try each style">
+    <button type="button" data-style="letter" aria-label="Sealed letter" title="Sealed letter">💌</button>
+    <button type="button" data-style="ticket" aria-label="Boarding pass" title="Boarding pass">✈️</button>
+    <button type="button" data-style="scratch" aria-label="Scratch card" title="Scratch card">✨</button>
+    <button type="button" data-style="fortune" aria-label="Fortune cookie" title="Fortune cookie">🥠</button>
     <a href="make.html">Make yours →</a>
   </nav>
 
   <main class="stage" id="stage"></main>
 
+  <!-- ───────── Intro ───────── -->
+  <template id="tpl-intro">
+    <section class="intro">
+      <p class="intro-hey"></p>
+      <p class="intro-line"></p>
+      <button class="btn btn-primary intro-go" type="button" hidden>
+        <span class="intro-go-label"></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </section>
+  </template>
+
   <!-- ───────── Style 1: sealed letter ───────── -->
   <template id="tpl-letter">
     <button class="envelope" type="button" aria-label="Open the envelope">
-      <span class="env-body"></span>
+      <span class="env-back"></span>
       <span class="env-flap"></span>
+      <span class="env-letter" aria-hidden="true">
+        <span class="peek-greet">Hey <span data-f="to"></span>,</span>
+        <span class="peek-lines"></span>
+      </span>
       <span class="env-pocket"></span>
       <span class="env-to">for <span data-f="to"></span></span>
-      <span class="seal" aria-hidden="true" data-f="initial"></span>
+      <span class="seal" aria-hidden="true"><span data-f="initial"></span></span>
     </button>
-    <p class="hint">tap to open</p>
+    <p class="hint">tap the seal</p>
   </template>
 
   <template id="tpl-letter-card">
-    <article class="letter" tabindex="-1">
+    <article class="letter paper" tabindex="-1">
+      <span class="postmark" aria-hidden="true"><span data-f="stampDate"></span></span>
       <span class="stamp" aria-hidden="true" data-f="emoji"></span>
       <p class="greet">Hey <span data-f="to"></span>,</p>
-      <p class="kicker">a small proposal</p>
-      <h1 class="headline"><span data-f="what"></span><em>?</em></h1>
-      <dl class="details">
-        <div><dt>When</dt><dd data-f="when"></dd></div>
+      <p class="kicker reveal-item">a small proposal</p>
+      <h1 class="headline reveal-item"><span data-f="what"></span><em>?</em></h1>
+      <dl class="details reveal-item">
+        <div><dt>When</dt><dd><span data-f="when"></span> <span class="soon" data-if="countdown" data-f="countdown"></span></dd></div>
         <div><dt>Where</dt><dd data-f="where"></dd></div>
       </dl>
-      <p class="note" data-if="note" data-f="note"></p>
-      <p class="sign">— <span data-f="from"></span></p>
+      <p class="note" data-if="note" data-type="note"></p>
+      <p class="sign reveal-item">— <span data-f="from"></span></p>
     </article>
   </template>
 
@@ -60,28 +82,29 @@
     <div class="flip">
       <div class="flip-inner">
         <button class="face front" type="button">
-          <span class="front-plane" aria-hidden="true">✈</span>
-          <span class="front-kicker">Boarding pass</span>
-          <span class="front-title">One seat, reserved.</span>
-          <span class="front-sub">Passenger: <b data-f="to"></b></span>
+          <span class="cover-frame" aria-hidden="true"></span>
+          <svg class="cover-globe" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="26"/><ellipse cx="32" cy="32" rx="11" ry="26"/>
+            <path d="M6 32h52M9.5 19h45M9.5 45h45"/>
+          </svg>
+          <span class="cover-kicker">Boarding pass</span>
+          <span class="cover-title">One seat,<br>reserved.</span>
+          <span class="cover-sub">Passenger · <b data-f="to"></b></span>
           <span class="hint">tap to check in</span>
         </button>
-        <article class="face back pass" tabindex="-1" aria-hidden="true">
-          <header class="pass-head">
-            <span>Spontaneous Air</span>
-            <span>Flight <b data-f="flight"></b></span>
-          </header>
+        <article class="face back pass paper" tabindex="-1" aria-hidden="true">
+          <header class="pass-head"><span>✈ Spontaneous Air</span><span>Flight <b data-f="flight"></b></span></header>
           <div class="route">
-            <div><small>From</small><strong data-f="fromCode"></strong><span data-f="from"></span></div>
-            <span class="route-plane" aria-hidden="true">✈</span>
-            <div><small>To</small><strong data-f="toCode"></strong><span data-f="to"></span></div>
+            <div class="city"><small>From</small><strong data-f="fromCode"></strong><span data-f="from"></span></div>
+            <div class="flightpath" aria-hidden="true"><span class="plane">✈</span></div>
+            <div class="city"><small>To</small><strong data-f="toCode"></strong><span data-f="to"></span></div>
           </div>
           <dl class="pass-grid">
-            <div class="wide"><dt>Destination</dt><dd data-f="where"></dd></div>
-            <div><dt>Boarding</dt><dd data-f="when"></dd></div>
-            <div><dt>On board</dt><dd><span data-f="emoji"></span> <span data-f="what"></span></dd></div>
-            <div><dt>Seat</dt><dd>Next to me</dd></div>
-            <div><dt>Baggage</dt><dd>Just your stories</dd></div>
+            <div class="wide reveal-item"><dt>Destination</dt><dd data-f="where"></dd></div>
+            <div class="reveal-item"><dt>Boarding</dt><dd><span data-f="when"></span> <span class="soon" data-if="countdown" data-f="countdown"></span></dd></div>
+            <div class="reveal-item"><dt>On board</dt><dd><span data-f="emoji"></span> <span data-f="what"></span></dd></div>
+            <div class="reveal-item"><dt>Seat</dt><dd>Next to me</dd></div>
+            <div class="reveal-item"><dt>Baggage</dt><dd>Just your stories</dd></div>
           </dl>
           <div class="perf" aria-hidden="true"></div>
           <footer class="stub">
@@ -95,26 +118,92 @@
 
   <!-- ───────── Style 3: scratch card ───────── -->
   <template id="tpl-scratch">
-    <p class="scratch-title">A lucky ticket for <span data-f="to"></span></p>
-    <div class="scratch">
-      <article class="scratch-card" tabindex="-1">
-        <p class="kicker">You've won</p>
-        <div class="big-emoji" aria-hidden="true" data-f="emoji"></div>
-        <h1 class="headline" data-f="what"></h1>
-        <p class="with">with <span data-f="from"></span></p>
-        <p class="meta"><span data-f="when"></span> · <span data-f="where"></span></p>
-        <p class="note" data-if="note" data-f="note"></p>
-      </article>
-      <canvas aria-hidden="true"></canvas>
+    <p class="scene-title">A lucky ticket for <span data-f="to"></span></p>
+    <div class="scratch-shell">
+      <div class="scratch">
+        <article class="golden paper" tabindex="-1">
+          <div class="golden-inner">
+            <p class="golden-top"><span>Golden ticket</span><span>No. <b data-f="serial"></b></span></p>
+            <p class="kicker">You've won</p>
+            <div class="big-emoji" aria-hidden="true" data-f="emoji"></div>
+            <h1 class="headline" data-f="what"></h1>
+            <p class="with">with <span data-f="from"></span></p>
+            <p class="meta"><span data-f="when"></span> · <span data-f="where"></span></p>
+            <p class="note" data-if="note" data-f="note"></p>
+          </div>
+        </article>
+        <canvas aria-hidden="true"></canvas>
+      </div>
     </div>
     <p class="hint">scratch the gold ✨</p>
     <button class="skip" type="button">or just show me</button>
   </template>
 
+  <!-- ───────── Style 4: fortune cookie ───────── -->
+  <template id="tpl-fortune">
+    <p class="scene-title">A fortune cookie for <span data-f="to"></span></p>
+    <div class="cookie-wrap">
+      <div class="cookie-shadow" aria-hidden="true"></div>
+      <button class="cookie" type="button" aria-label="Crack the fortune cookie">
+        <svg viewBox="0 0 260 180" aria-hidden="true">
+          <defs>
+            <linearGradient id="ck-body" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fbd892"/>
+              <stop offset=".55" stop-color="#e8a74e"/>
+              <stop offset="1" stop-color="#c07a2e"/>
+            </linearGradient>
+            <radialGradient id="ck-shine" cx=".6" cy=".22" r=".62">
+              <stop offset="0" stop-color="#fff6d6" stop-opacity=".85"/>
+              <stop offset="1" stop-color="#fff6d6" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="ck-fold" x1="0" y1="0" x2="1" y2="0">
+              <stop offset=".5" stop-color="#8a4f18" stop-opacity="0"/>
+              <stop offset="1" stop-color="#8a4f18" stop-opacity=".38"/>
+            </linearGradient>
+            <linearGradient id="ck-lip" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#d4903f"/>
+              <stop offset="1" stop-color="#f8d48d"/>
+            </linearGradient>
+            <g id="ck-half">
+              <path d="M130 34C92 30 42 48 25 94c-9 26 1 48 25 48 22 0 46-16 66-25 6-3 11-1 14 3Z" fill="url(#ck-body)"/>
+              <path d="M130 34C92 30 42 48 25 94c-9 26 1 48 25 48 22 0 46-16 66-25 6-3 11-1 14 3Z" fill="url(#ck-shine)"/>
+              <path d="M130 34C92 30 42 48 25 94c-9 26 1 48 25 48 22 0 46-16 66-25 6-3 11-1 14 3Z" fill="url(#ck-fold)"/>
+              <path d="M33 131c16 10 40 2 62-10 9-5 17-9 24-10" fill="none" stroke="#fbe0a6" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+              <g fill="#b9762f" opacity=".45"><circle cx="62" cy="72" r="1.6"/><circle cx="88" cy="58" r="1.2"/><circle cx="48" cy="104" r="1.3"/><circle cx="98" cy="88" r="1.5"/><circle cx="74" cy="112" r="1.1"/></g>
+              <path d="M130 34C92 30 42 48 25 94c-9 26 1 48 25 48 22 0 46-16 66-25 6-3 11-1 14 3" fill="none" stroke="#a5652a" stroke-width="1.5" stroke-linejoin="round"/>
+            </g>
+          </defs>
+          <g class="peek-slip"><path d="M121 104l46 40-9 10-45-41Z" fill="#fffdf6" stroke="#e2d3ba" stroke-width="1"/><path d="M129 116l28 25" stroke="#c0392b" stroke-width="1.4" stroke-dasharray="4 3" opacity=".7"/></g>
+          <g class="half half-l"><use href="#ck-half"/></g>
+          <g class="half half-r"><use href="#ck-half" transform="translate(260 0) scale(-1 1)"/></g>
+          <path class="crack-line" d="M130 36l-5 15 8 14-7 15 7 15-5 14 2 11"/>
+        </svg>
+      </button>
+      <p class="strip" aria-hidden="true" data-f="fortune"></p>
+    </div>
+    <p class="hint">tap to crack it</p>
+    <div class="taps" aria-hidden="true"><i></i><i></i><i></i></div>
+    <button class="skip" type="button">or just open it</button>
+  </template>
+
+  <template id="tpl-fortune-slip">
+    <article class="slip paper" tabindex="-1">
+      <p class="slip-fortune" data-f="fortune"></p>
+      <div class="slip-plan">
+        <span class="slip-emoji reveal-item" aria-hidden="true" data-f="emoji"></span>
+        <h1 class="headline reveal-item" data-f="what"></h1>
+        <p class="meta reveal-item"><span data-f="when"></span> · <span data-f="where"></span></p>
+        <p class="with reveal-item">with <span data-f="from"></span></p>
+      </div>
+      <p class="note reveal-item" data-if="note" data-f="note"></p>
+      <p class="lucky reveal-item">Lucky numbers <b data-f="lucky"></b></p>
+    </article>
+  </template>
+
   <!-- ───────── Her answer ───────── -->
   <template id="tpl-answers">
     <div class="answers">
-      <button class="btn btn-primary" type="button" data-yes></button>
+      <button class="btn btn-primary btn-yes" type="button" data-yes></button>
       <button class="btn btn-ghost" type="button" data-later>Yes, but another time</button>
       <form class="time-form" hidden>
         <label class="sr-only" for="when-instead">When works for you?</label>
@@ -126,16 +215,22 @@
   </template>
 
   <template id="tpl-reply">
-    <section class="reply" aria-live="polite">
+    <section class="reply paper" aria-live="polite">
       <div class="reply-icon" aria-hidden="true"></div>
       <h2 class="reply-title"></h2>
       <p class="reply-body"></p>
+      <div class="countdown" hidden><small>Starts in</small><strong></strong></div>
+      <div class="cal" hidden>
+        <a class="btn btn-ghost btn-sm" data-gcal target="_blank" rel="noopener">Google Calendar</a>
+        <a class="btn btn-ghost btn-sm" data-ics download="plan.ics">Apple / Outlook</a>
+      </div>
       <a class="btn btn-wa" target="_blank" rel="noopener"><span>Tell <span data-f="from"></span> on WhatsApp</span></a>
       <button class="btn btn-quiet" type="button" data-change>Change my answer</button>
     </section>
   </template>
 
   <script src="common.js"></script>
+  <script src="fx.js"></script>
   <script src="invite.js"></script>
 </body>
 </html>

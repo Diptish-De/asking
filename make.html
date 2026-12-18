@@ -9,7 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✍️</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400..700&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400..800&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="maker-page">
@@ -33,6 +33,17 @@
           </div>
         </div>
 
+        <fieldset class="field">
+          <legend class="legend">How it opens</legend>
+          <div class="styles">
+            <label class="style-opt" data-theme="letter"><input type="radio" name="look" value="letter" checked><span><b>💌</b><small>Sealed letter</small></span></label>
+            <label class="style-opt" data-theme="ticket"><input type="radio" name="look" value="ticket"><span><b>✈️</b><small>Boarding pass</small></span></label>
+            <label class="style-opt" data-theme="scratch"><input type="radio" name="look" value="scratch"><span><b>✨</b><small>Scratch card</small></span></label>
+            <label class="style-opt" data-theme="fortune"><input type="radio" name="look" value="fortune"><span><b>🥠</b><small>Fortune cookie</small></span></label>
+            <label class="style-opt"><input type="radio" name="look" value="any"><span><b>🎲</b><small>Surprise me</small></span></label>
+          </div>
+        </fieldset>
+
         <div class="field">
           <span class="legend" id="plan-label">The plan</span>
           <div class="chips" id="presets" role="group" aria-labelledby="plan-label"></div>
@@ -42,15 +53,18 @@
           </div>
         </div>
 
-        <div class="row">
-          <div class="field">
-            <label for="when">When</label>
-            <input id="when" name="when" maxlength="60" value="Today, 6 PM">
+        <div class="field">
+          <label for="at">When</label>
+          <div class="when-row">
+            <input id="at" name="at" type="datetime-local" aria-describedby="at-help">
+            <input id="when" name="when" maxlength="60" placeholder="Today, 6 PM" aria-label="When, as she reads it">
           </div>
-          <div class="field">
-            <label for="where">Where</label>
-            <input id="where" name="where" maxlength="100" placeholder="That little café near the station">
-          </div>
+          <p class="help" id="at-help">Pick a date and time to give her a live countdown and an “add to calendar” button. The text box is how it reads, and fills itself in. Change it if you like.</p>
+        </div>
+
+        <div class="field">
+          <label for="where">Where</label>
+          <input id="where" name="where" maxlength="100" placeholder="That little café near the station">
         </div>
 
         <div class="field">
@@ -61,15 +75,11 @@
           <textarea id="note" name="note" maxlength="240" placeholder="Optional. Something only you would say."></textarea>
         </div>
 
-        <fieldset class="field">
-          <legend class="legend">How it opens</legend>
-          <div class="styles">
-            <label class="style-opt"><input type="radio" name="look" value="letter" checked><span><b>💌</b><small>Sealed letter</small></span></label>
-            <label class="style-opt"><input type="radio" name="look" value="ticket"><span><b>✈️</b><small>Boarding pass</small></span></label>
-            <label class="style-opt"><input type="radio" name="look" value="scratch"><span><b>✨</b><small>Scratch card</small></span></label>
-            <label class="style-opt"><input type="radio" name="look" value="any"><span><b>🎲</b><small>Surprise me</small></span></label>
-          </div>
-        </fieldset>
+        <div class="field">
+          <label for="intro">Opening line <span class="optional">(optional)</span></label>
+          <input id="intro" name="intro" maxlength="120">
+          <p class="help">Typed out right after “Hey <span id="intro-name">…</span>,” before anything opens.</p>
+        </div>
 
         <div class="field">
           <label for="wa">Your WhatsApp number <span class="optional">(optional)</span></label>

@@ -3,7 +3,7 @@
   const form = $('f');
   const F = form.elements;
 
-  const FIELDS = ['to', 'from', 'what', 'emoji', 'when', 'where', 'note', 'wa'];
+  const FIELDS = ['to', 'from', 'what', 'emoji', 'at', 'when', 'where', 'note', 'intro', 'wa'];
   const REMEMBER = ['to', 'from', 'wa', 'look']; // kept between visits on this device
 
   const PRESETS = [
@@ -60,6 +60,16 @@
     update();
   });
 
+  // The "when" text follows the date picker until it is typed in by hand.
+  let whenAuto = true;
+  F.at.addEventListener('input', () => {
+    const date = Invite.parseAt(F.at.value);
+    if (whenAuto) F.when.value = date ? Invite.friendlyWhen(date) : '';
+  });
+  F.when.addEventListener('input', () => {
+    whenAuto = F.when.value.trim() === '';
+  });
+
   function collect() {
     const d = {};
     for (const k of FIELDS) {
@@ -67,6 +77,8 @@
       if (k === 'wa') v = v.replace(/\D/g, '');
       if (v) d[k] = v;
     }
+    // Auto text is left out so it is worked out when she opens it ("Tomorrow" stays right).
+    if (whenAuto && d.at) delete d.when;
     d.style = F.look.value;
     return d;
   }
@@ -78,13 +90,17 @@
     $('open').href = url;
     $('send').href = 'https://wa.me/?text=' + encodeURIComponent('💌 ' + url);
 
+    const look = F.look.value;
+    F.intro.placeholder = Invite.STYLE_INFO[look]?.opener || 'Something to set the mood.';
+    $('intro-name').textContent = F.to.value.trim() || 'her name';
+
     document.querySelectorAll('.chip').forEach(c => {
       c.setAttribute('aria-pressed', String(c.dataset.what === F.what.value.trim()));
     });
     REMEMBER.forEach(k => store.set(k, F[k].value));
 
     clearTimeout(previewTimer);
-    previewTimer = setTimeout(() => { $('preview').src = url; }, 400);
+    previewTimer = setTimeout(() => { $('preview').src = url; }, 450);
   }
 
   $('copy').addEventListener('click', async () => {
