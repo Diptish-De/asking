@@ -1,13 +1,14 @@
 /* Shared by index.html (the invite) and make.html (the link maker).
    Nothing is stored on a server: the whole invite lives inside the link, after the #. */
 const Invite = (() => {
-  const STYLES = ['letter', 'ticket', 'scratch', 'fortune'];
+  const STYLES = ['letter', 'ticket', 'scratch', 'fortune', 'weather'];
 
   const STYLE_INFO = {
     letter: { name: 'Sealed letter', icon: '💌', opener: 'Something came in the post for you.' },
     ticket: { name: 'Boarding pass', icon: '✈️', opener: "Pack light. You're going somewhere." },
     scratch: { name: 'Scratch card', icon: '✨', opener: 'Feeling lucky today?' },
     fortune: { name: 'Fortune cookie', icon: '🥠', opener: "A little cookie knows something you don't." },
+    weather: { name: 'Weather forecast', icon: '⛅', opener: 'I checked the forecast for you.' },
   };
 
   const FORTUNES = [

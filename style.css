@@ -22,6 +22,11 @@
   --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
+/* Registered so the sky can fade smoothly from one set of colours to another. */
+@property --bg1 { syntax: '<color>'; inherits: true; initial-value: #2b211b; }
+@property --bg2 { syntax: '<color>'; inherits: true; initial-value: #120c09; }
+@property --glow { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, .16); }
+
 /* One world per style. Also used by the style tiles on the maker page. */
 [data-theme="letter"] {
   --bg1: #3d2619; --bg2: #110905; --glow: rgba(255, 158, 82, .34); --hole: #24160e;
@@ -35,6 +40,11 @@
   --bg1: #3e1846; --bg2: #0e0512; --glow: rgba(236, 120, 200, .30); --hole: #24102a;
   --accent: #f593c4; --accent-deep: #ee77b2; --accent-ink: #2b0a1d;
 }
+[data-theme="weather"] {
+  --bg1: #4b5668; --bg2: #121720; --glow: rgba(170, 192, 225, .2); --hole: #232a36; --glow-at: 78% 4%;
+  --accent: #ffd166; --accent-deep: #ffc23d; --accent-ink: #2a1d02;
+}
+[data-theme="weather"].clear-sky { --bg1: #3d93e6; --bg2: #0b3a78; --glow: rgba(255, 216, 120, .55); }
 [data-theme="fortune"] {
   --bg1: #520f14; --bg2: #120304; --glow: rgba(255, 112, 56, .36); --hole: #300a0c;
   --accent: #f5bd45; --accent-deep: #eaa925; --accent-ink: #2a0a04;
@@ -171,11 +181,12 @@ body::after { opacity: .07; background-image: var(--noise); }
   padding: max(64px, env(safe-area-inset-top)) 18px max(36px, env(safe-area-inset-bottom));
   background: var(--bg2);
   overflow-x: hidden;
+  transition: --bg1 1.8s ease, --bg2 1.8s ease, --glow 1.8s ease;
 }
 .invite-page::before {
   background:
     radial-gradient(130% 100% at 50% 40%, transparent 55%, rgba(0, 0, 0, .45)),
-    radial-gradient(110% 65% at 50% 22%, var(--glow), transparent 65%),
+    radial-gradient(110% 65% at var(--glow-at, 50% 22%), var(--glow), transparent 65%),
     linear-gradient(180deg, var(--bg1), var(--bg2));
 }
 .invite-page::after { opacity: .05; }
@@ -803,6 +814,148 @@ body::after { opacity: .07; background-image: var(--noise); }
 .lucky { margin-top: 16px; font-size: .66rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-soft); }
 .lucky b { margin-left: 6px; font-family: var(--display); font-size: 1rem; letter-spacing: .06em; color: #b3261e; }
 
+/* ───────── style 5: weather forecast ───────── */
+.forecast {
+  position: relative;
+  width: 100%;
+  display: grid;
+  gap: 14px;
+  padding: 20px 20px 18px;
+  overflow: hidden;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, .26);
+  border-radius: 28px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .06));
+  box-shadow: 0 30px 60px -24px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+  animation: arrive .9s var(--ease-out) backwards;
+}
+.forecast.updating::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .2) 50%, transparent 70%);
+  animation: shine 1.1s ease-in-out infinite;
+  pointer-events: none;
+}
+.fc-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: .86rem; font-weight: 600; }
+.fc-loc { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.fc-loc svg { flex: none; width: 15px; height: 15px; }
+.fc-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .14);
+  font-size: .6rem;
+  font-weight: 800;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+.fc-live::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff8a8a;
+  box-shadow: 0 0 8px #ff8a8a;
+  animation: blink 1.4s steps(1) infinite;
+  transition: background-color .6s, box-shadow .6s;
+}
+.forecast.clear .fc-live::before { background: #7dffb0; box-shadow: 0 0 8px #7dffb0; }
+
+.swap { display: inline-grid; }
+.swap > span { grid-area: 1 / 1; transition: opacity .5s ease, transform .5s var(--ease-out); }
+.swap > .b { opacity: 0; transform: translateY(8px); }
+.forecast.clear .swap > .a { opacity: 0; transform: translateY(-8px); }
+.forecast.clear .swap > .b { opacity: 1; transform: none; transition-delay: .15s; }
+
+.fc-main { display: grid; grid-template-columns: 118px 1fr; align-items: center; gap: 6px; }
+.fc-icon { width: 118px; height: 98px; overflow: visible; }
+.fc-icon .sun, .fc-icon .cloud, .fc-icon .rain { transform-box: fill-box; transform-origin: center; }
+.fc-icon .sun { transform: translate(16px, -12px) scale(.62); opacity: .55; transition: transform 1.2s var(--ease-out), opacity 1s, filter 1s; }
+.fc-icon .rays { transform-box: view-box; transform-origin: 60px 46px; animation: spin 16s linear infinite; }
+.fc-icon .cloud { transition: transform 1.1s cubic-bezier(.5, 0, .3, 1), opacity .9s ease .2s; }
+.fc-icon .rain { transition: opacity .4s; }
+.fc-icon .rain path { animation: drop .9s linear infinite; }
+.fc-icon .rain path:nth-child(2) { animation-delay: .3s; }
+.fc-icon .rain path:nth-child(3) { animation-delay: .6s; }
+.fc-icon .rain path:nth-child(4) { animation-delay: .15s; }
+.forecast.clear .fc-icon .sun { transform: none; opacity: 1; filter: drop-shadow(0 0 16px rgba(255, 209, 102, .85)); }
+.forecast.clear .fc-icon .cloud { transform: translate(64%, 14%) scale(.85); opacity: 0; }
+.forecast.clear .fc-icon .rain { opacity: 0; }
+.fc-pct {
+  display: block;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 4.3rem;
+  line-height: .95;
+  letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, .2);
+}
+.fc-pct small { margin-left: 2px; font-size: .45em; vertical-align: .9em; letter-spacing: 0; }
+.fc-label { font-size: .98rem; font-weight: 500; opacity: .88; }
+.fc-cond { font-size: 1.05rem; font-weight: 500; line-height: 1.35; }
+.fc-hours {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 12px 0 0;
+  list-style: none;
+  border-top: 1px solid rgba(255, 255, 255, .18);
+}
+.fc-hours li {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 9px 2px;
+  border-radius: 14px;
+  font-size: .72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color .6s, box-shadow .6s;
+}
+.fc-hours .ic { display: inline-block; font-size: 1.4rem; line-height: 1; }
+.forecast.clear .fc-hours li.plan { background: rgba(255, 209, 102, .22); box-shadow: inset 0 0 0 1.5px rgba(255, 209, 102, .85); }
+.fc-refresh {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .94);
+  color: #1d3557;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 12px 26px -10px rgba(0, 0, 0, .5);
+  animation: halo 2.6s ease-in-out 1s infinite;
+  --accent: rgba(255, 255, 255, .9);
+  transition: opacity .4s, transform .15s;
+}
+.fc-refresh:active { transform: scale(.97); }
+.fc-refresh:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.fc-refresh svg { width: 18px; height: 18px; }
+.fc-refresh.spinning { animation: none; cursor: progress; }
+.fc-refresh.spinning svg { animation: spin .8s linear infinite; }
+.fc-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .9s var(--ease-out); }
+.fc-more > div { min-height: 0; overflow: hidden; }
+.forecast.clear .fc-more { grid-template-rows: 1fr; }
+.fc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px 0 0; }
+.fc-grid div { padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .11); }
+.fc-grid dt { font-size: .6rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; opacity: .7; }
+.fc-grid dd { margin-top: 2px; font-weight: 600; line-height: 1.3; }
+.forecast .soon { background: rgba(255, 209, 102, .25); color: #fff2c4; }
+.forecast .note { margin-top: 14px; color: #fff; text-align: center; }
+.fc-issued { margin-top: 10px; font-size: .72rem; letter-spacing: .04em; text-align: center; opacity: .7; }
+.forecast .ink-stamp { right: 18px; bottom: 34%; mix-blend-mode: normal; text-shadow: 0 0 12px rgba(255, 209, 102, .4); }
+
 /* ───────── her answer ───────── */
 .answers { width: 100%; display: grid; gap: 10px; animation: rise .6s var(--ease-out) backwards; }
 .btn-yes { min-height: 58px; overflow: hidden; font-size: 1.1rem; }
@@ -981,7 +1134,7 @@ fieldset.field { padding: 0; border: 0; }
 .mini { padding: 4px 0; border: 0; background: none; font-size: .88rem; font-weight: 700; color: var(--accent); cursor: pointer; }
 .mini:hover { text-decoration: underline; }
 
-.styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
 .style-opt { position: relative; }
 .style-opt input { position: absolute; opacity: 0; pointer-events: none; }
 .style-opt span {
@@ -1002,6 +1155,7 @@ fieldset.field { padding: 0; border: 0; }
   transition: transform .2s var(--ease-out), box-shadow .2s;
 }
 .style-opt span:hover { transform: translateY(-2px); }
+.style-opt:not([data-theme]) span { --bg1: #6b5a4c; --bg2: #2b211b; --glow: rgba(255, 255, 255, .2); }
 .style-opt b { font-size: 1.7rem; font-weight: 400; line-height: 1.2; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .4)); }
 .style-opt small { font-size: .82rem; font-weight: 700; }
 .style-opt input:checked + span { box-shadow: 0 0 0 2px var(--card), 0 0 0 4.5px var(--accent), 0 12px 24px -10px var(--bg1, #000); }
@@ -1058,6 +1212,8 @@ fieldset.field { padding: 0; border: 0; }
 }
 @keyframes fly { from { left: 0; } to { left: calc(100% - 1.3rem); } }
 @keyframes trail { from { width: 0; } to { width: calc(100% - 1.3rem); } }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes drop { 0% { transform: translateY(-4px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(10px); opacity: 0; } }
 @keyframes stampIn {
   0% { opacity: 0; transform: scale(2.6); }
   55% { opacity: .9; transform: scale(.94); }

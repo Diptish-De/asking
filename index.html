@@ -28,6 +28,7 @@
     <button type="button" data-style="ticket" aria-label="Boarding pass" title="Boarding pass">✈️</button>
     <button type="button" data-style="scratch" aria-label="Scratch card" title="Scratch card">✨</button>
     <button type="button" data-style="fortune" aria-label="Fortune cookie" title="Fortune cookie">🥠</button>
+    <button type="button" data-style="weather" aria-label="Weather forecast" title="Weather forecast">⛅</button>
     <a href="make.html">Make yours →</a>
   </nav>
 
@@ -197,6 +198,75 @@
       </div>
       <p class="note reveal-item" data-if="note" data-f="note"></p>
       <p class="lucky reveal-item">Lucky numbers <b data-f="lucky"></b></p>
+    </article>
+  </template>
+
+  <!-- ───────── Style 5: weather forecast ───────── -->
+  <template id="tpl-weather">
+    <p class="scene-title">A forecast for <span data-f="to"></span></p>
+    <article class="forecast" tabindex="-1">
+      <header class="fc-top">
+        <span class="fc-loc">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z" fill="currentColor"/><circle cx="12" cy="10" r="2.6" fill="rgba(0,0,0,.35)"/></svg>
+          <span class="swap"><span class="a">Somewhere near you</span><span class="b" data-f="where"></span></span>
+        </span>
+        <span class="fc-live">Live</span>
+      </header>
+
+      <div class="fc-main">
+        <svg class="fc-icon" viewBox="0 0 120 100" aria-hidden="true">
+          <defs>
+            <radialGradient id="fc-sun" cx=".4" cy=".38" r=".62">
+              <stop offset="0" stop-color="#fff6c4"/>
+              <stop offset=".55" stop-color="#ffd166"/>
+              <stop offset="1" stop-color="#f4a224"/>
+            </radialGradient>
+            <linearGradient id="fc-cloud" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f6f8fc"/>
+              <stop offset="1" stop-color="#b7c2d3"/>
+            </linearGradient>
+          </defs>
+          <g class="sun">
+            <g class="rays" stroke="#ffd166" stroke-width="4" stroke-linecap="round">
+              <path d="M60 10v8M60 74v8M24 46h8M88 46h8M34.5 20.5l5.7 5.7M79.8 65.8l5.7 5.7M34.5 71.5l5.7-5.7M79.8 26.2l5.7-5.7"/>
+            </g>
+            <circle cx="60" cy="46" r="21" fill="url(#fc-sun)"/>
+          </g>
+          <g class="rain" stroke="#a9c8ff" stroke-width="2.6" stroke-linecap="round">
+            <path d="M40 76l-3 9"/><path d="M54 78l-3 9"/><path d="M68 76l-3 9"/><path d="M82 78l-3 9"/>
+          </g>
+          <path class="cloud" d="M30 74h54a17 17 0 0 0 1-34 23 23 0 0 0-44-5 19 19 0 0 0-11 39Z" fill="url(#fc-cloud)"/>
+        </svg>
+        <div class="fc-reading">
+          <strong class="fc-pct"><span class="fc-num">12</span><small>%</small></strong>
+          <span class="fc-label swap"><span class="a">chance of fun</span><span class="b">chance of <span data-f="what"></span></span></span>
+        </div>
+      </div>
+
+      <p class="fc-cond swap">
+        <span class="a">Mostly cloudy. A bit dull.</span>
+        <span class="b">Clear skies. Perfect for <span data-f="what"></span> with <span data-f="from"></span>.</span>
+      </p>
+
+      <ol class="fc-hours" aria-label="Hourly forecast"></ol>
+
+      <button class="fc-refresh" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Update forecast</span>
+      </button>
+
+      <div class="fc-more">
+        <div>
+          <dl class="fc-grid">
+            <div class="reveal-item"><dt>Feels like</dt><dd>A good idea</dd></div>
+            <div class="reveal-item"><dt>Wind</dt><dd>Light, from <span data-f="from"></span>'s way</dd></div>
+            <div class="reveal-item"><dt>When</dt><dd><span data-f="when"></span> <span class="soon" data-if="countdown" data-f="countdown"></span></dd></div>
+            <div class="reveal-item"><dt>Awkwardness</dt><dd>0%</dd></div>
+          </dl>
+          <p class="note reveal-item" data-if="note" data-f="note"></p>
+          <p class="fc-issued reveal-item">Forecast issued by <span data-f="from"></span> · <span data-f="stampDate"></span></p>
+        </div>
+      </div>
     </article>
   </template>
 

@@ -4,11 +4,13 @@ A tiny site for asking someone out, one small plan at a time.
 
 - **make.html**: you fill in the plan (who, what, when, where, a note) and pick how it opens. You get a link.
 - **index.html**: what she sees when she opens the link. It starts with a short typed intro
-  ("Hey Anushka, …"), then opens in one of four styles, each with its own animated world:
+  ("Hey <her name>, …"), then opens in one of five styles, each with its own animated world:
   - 💌 **Sealed letter** (candlelight): she breaks a wax seal, the letter slides out, the note writes itself
   - ✈️ **Boarding pass** (night sky): a foil-stamped cover flips into a ticket, a plane flies the route
   - ✨ **Scratch card** (glitter): she scratches the gold off a golden ticket, with sparkles
   - 🥠 **Fortune cookie** (lanterns): three taps to crack it, crumbs fly, the fortune slip unrolls
+  - ⛅ **Weather forecast** (rain): a gloomy "12% chance of fun" until she taps Update forecast; the rain
+    stops, the sky turns blue, the sun comes out and the chance climbs to 100%, hour by hour
   - 🎲 **Surprise me**: picks one at random
 
 She answers with **I'm in**, **Yes, but another time** (she types a time), or **Not today**.

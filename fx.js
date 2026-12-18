@@ -21,6 +21,8 @@ const Fx = (() => {
     let dpr = 1;
     let shooting = null;
     let nextShoot = 0;
+    let flash = 0;
+    let nextFlash = 0;
 
     // A soft glowing disc, pre-rendered once per colour, for bokeh and motes.
     function glow(rgb) {
@@ -45,6 +47,27 @@ const Fx = (() => {
       ctx.quadraticCurveTo(0, 0, -r, 0);
       ctx.quadraticCurveTo(0, 0, 0, -r);
       ctx.fill();
+    }
+
+    // A soft cumulus cloud made of overlapping puffs, pre-rendered once.
+    function cloud() {
+      if (sprites.cloud) return sprites.cloud;
+      const c = document.createElement('canvas');
+      c.width = 260;
+      c.height = 130;
+      const g = c.getContext('2d');
+      const puffs = [[70, 82, 46], [118, 62, 58], [172, 78, 50], [100, 94, 42], [150, 96, 44], [212, 94, 34], [42, 98, 30]];
+      for (const [x, y, r] of puffs) {
+        const grd = g.createRadialGradient(x, y, 0, x, y, r);
+        grd.addColorStop(0, 'rgba(255,255,255,.95)');
+        grd.addColorStop(0.6, 'rgba(255,255,255,.55)');
+        grd.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = grd;
+        g.beginPath();
+        g.arc(x, y, r, 0, 6.283);
+        g.fill();
+      }
+      return (sprites.cloud = c);
     }
 
     const drift = {
@@ -162,6 +185,58 @@ const Fx = (() => {
         },
         ...drift,
       },
+      // stormy: slanted rain and the odd soft flash of lightning
+      rain: {
+        count: 130,
+        blend: 'source-over',
+        make(initial) {
+          return { x: rand(-60, W + 20), y: initial ? rand(-H, H) : rand(-140, -10), len: rand(10, 24), v: rand(10, 17), a: rand(0.12, 0.34) };
+        },
+        step(p, dt) {
+          p.y += p.v * dt;
+          p.x += p.v * 0.18 * dt;
+          if (p.y > H + 30) Object.assign(p, this.make(false));
+        },
+        draw(p) {
+          ctx.globalAlpha = p.a;
+          ctx.strokeStyle = '#d4e3ff';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - p.len * 0.18, p.y - p.len);
+          ctx.stroke();
+        },
+        extra(t, dt) {
+          if (!nextFlash) nextFlash = t + rand(2500, 5000);
+          if (t > nextFlash) {
+            flash = 1;
+            nextFlash = t + rand(6000, 12000);
+          }
+          if (flash > 0) {
+            ctx.globalAlpha = flash * 0.13;
+            ctx.fillStyle = '#eef4ff';
+            ctx.fillRect(0, 0, W, H);
+            flash -= 0.07 * dt;
+          }
+        },
+      },
+      // clear sky: big soft clouds drifting across
+      clouds: {
+        count: 8,
+        blend: 'source-over',
+        make(initial) {
+          const s = rand(0.6, 1.5);
+          return { x: initial ? rand(-200, W) : -270 * s, y: rand(-30, H * 0.8), s, v: rand(0.12, 0.38), a: rand(0.14, 0.32) };
+        },
+        step(p, dt) {
+          p.x += p.v * dt;
+          if (p.x > W + 40) Object.assign(p, this.make(false));
+        },
+        draw(p) {
+          ctx.globalAlpha = p.a;
+          ctx.drawImage(cloud(), p.x, p.y, 260 * p.s, 130 * p.s);
+        },
+      },
     };
 
     function populate() {
@@ -197,9 +272,32 @@ const Fx = (() => {
       if (mode && reduceMotion) frame(performance.now());
     }
 
-    function start(name) {
-      if (!MODES[name] || name === mode) return;
+    let pending = null;
+
+    // Switch backgrounds; with fade, the old one fades out before the new one starts.
+    function start(name, { fade = false } = {}) {
+      if (!MODES[name] || name === (pending || mode)) return;
+      if (fade && mode && !reduceMotion) {
+        pending = name;
+        canvas.style.transition = 'opacity .45s';
+        canvas.style.opacity = '0';
+        setTimeout(() => {
+          if (pending !== name) return;
+          pending = null;
+          switchTo(name);
+          canvas.style.opacity = '1';
+        }, 450);
+        return;
+      }
+      pending = null;
+      canvas.style.opacity = '1';
+      switchTo(name);
+    }
+
+    function switchTo(name) {
       mode = name;
+      nextFlash = 0;
+      flash = 0;
       if (!canvas.isConnected) document.body.prepend(canvas);
       W = 0;
       resize();
@@ -351,6 +449,7 @@ const Fx = (() => {
     let ac = null;
     let noiseBuf = null;
     let muted = false;
+    const loops = new Set();
     try { muted = localStorage.getItem('ask:muted') === '1'; } catch { /* private mode */ }
 
     function audio() {
@@ -381,14 +480,19 @@ const Fx = (() => {
       osc.stop(t + dur + 0.05);
     }
 
-    function noise({ dur = 0.2, vol = 0.15, freq = 1200, q = 0.8, type = 'bandpass', at = 0, to } = {}) {
-      const a = audio();
-      if (!a) return;
+    function noiseBuffer(a) {
       if (!noiseBuf) {
         noiseBuf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
         const ch = noiseBuf.getChannelData(0);
         for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
       }
+      return noiseBuf;
+    }
+
+    function noise({ dur = 0.2, vol = 0.15, freq = 1200, q = 0.8, type = 'bandpass', at = 0, to } = {}) {
+      const a = audio();
+      if (!a) return;
+      noiseBuffer(a);
       const t = a.currentTime + at;
       const src = a.createBufferSource();
       src.buffer = noiseBuf;
@@ -410,6 +514,7 @@ const Fx = (() => {
       get muted() { return muted; },
       setMuted(v) {
         muted = v;
+        if (v) this.stopLoops();
         try { localStorage.setItem('ask:muted', v ? '1' : '0'); } catch { /* private mode */ }
       },
       unlock() { audio(); },
@@ -424,6 +529,37 @@ const Fx = (() => {
       scratch() { noise({ dur: 0.07, vol: 0.03, freq: 5200, type: 'highpass' }); },
       thump() { tone(130, { dur: 0.24, vol: 0.3, to: 55 }); noise({ dur: 0.05, vol: 0.08, freq: 500 }); },
       chime() { [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(f, { dur: 1.5, vol: 0.05, at: 0.05 + i * 0.09 })); },
+      tick(step = 0) { tone(420 + step * 55, { type: 'triangle', dur: 0.06, vol: 0.04 }); },
+      // A soft rain bed that keeps going until the returned function is called.
+      rain() {
+        const a = audio();
+        if (!a) return () => {};
+        const src = a.createBufferSource();
+        src.buffer = noiseBuffer(a);
+        src.loop = true;
+        const hp = a.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 700;
+        const lp = a.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 5200;
+        const gain = a.createGain();
+        gain.gain.setValueAtTime(0, a.currentTime);
+        gain.gain.linearRampToValueAtTime(0.035, a.currentTime + 1.4);
+        src.connect(hp).connect(lp).connect(gain).connect(a.destination);
+        src.start();
+        const stop = () => {
+          if (!loops.delete(stop)) return;
+          const t = a.currentTime;
+          gain.gain.cancelScheduledValues(t);
+          gain.gain.setValueAtTime(gain.gain.value, t);
+          gain.gain.linearRampToValueAtTime(0, t + 0.9);
+          src.stop(t + 1);
+        };
+        loops.add(stop);
+        return stop;
+      },
+      stopLoops() { [...loops].forEach(stop => stop()); },
       soft() { tone(523.25, { dur: 1, vol: 0.05 }); tone(659.25, { dur: 1, vol: 0.04, at: 0.14 }); },
     };
   })();

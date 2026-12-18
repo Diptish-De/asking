@@ -18,6 +18,8 @@
       confetti: ['#f7d58b', '#f07ab3', '#ffffff', '#c77dff', '#ffb3c6'] },
     fortune: { yes: 'Make it come true', stamp: 'It is written', go: 'Crack it open', ambient: 'lanterns', ink: '#b3261e',
       confetti: ['#f4b942', '#e63946', '#ffd6a5', '#ffffff', '#ff8c42'] },
+    weather: { yes: "Rain or shine, I'm in", stamp: 'Confirmed', go: 'Check the forecast', ambient: 'rain', ink: '#ffe08a',
+      confetti: ['#ffd166', '#ffffff', '#8ecae6', '#ffb703', '#bde0fe'] },
   };
 
   let data;
@@ -109,6 +111,8 @@
     style = forcedStyle || data.style;
     if (!Invite.STYLES.includes(style)) style = Invite.STYLES[Math.floor(Math.random() * Invite.STYLES.length)];
 
+    Sfx.stopLoops();
+    document.body.classList.remove('clear-sky');
     document.body.dataset.theme = style;
     document.body.classList.toggle('is-demo', isDemo);
     demoBar.hidden = !isDemo;
@@ -315,7 +319,123 @@
       });
       skip.addEventListener('click', open);
     },
+
+    weather(run) {
+      const frag = tpl('tpl-weather');
+      const card = frag.querySelector('.forecast');
+      const btn = card.querySelector('.fc-refresh');
+      const num = card.querySelector('.fc-num');
+      const hours = card.querySelector('.fc-hours');
+      const slots = forecastSlots();
+      for (const slot of slots) {
+        const li = document.createElement('li');
+        li.classList.toggle('plan', slot.plan);
+        const label = document.createElement('small');
+        label.textContent = slot.label;
+        const icon = document.createElement('span');
+        icon.className = 'ic';
+        icon.textContent = slot.before;
+        li.append(label, icon);
+        hours.append(li);
+      }
+      const swaps = [...card.querySelectorAll('.swap')];
+      const setSwap = clear => swaps.forEach(sw => {
+        sw.querySelector('.a').setAttribute('aria-hidden', String(clear));
+        sw.querySelector('.b').setAttribute('aria-hidden', String(!clear));
+      });
+      setSwap(false);
+      stage.append(frag);
+      const stopRain = Sfx.rain();
+
+      btn.addEventListener('click', async () => {
+        Sfx.tap();
+        buzz(12);
+        btn.disabled = true;
+        btn.classList.add('spinning');
+        btn.querySelector('span').textContent = 'Updating…';
+        card.classList.add('updating');
+        await wait(1300);
+        if (!alive(run)) return;
+
+        stopRain();
+        Sfx.whoosh();
+        buzz([20, 40, 20]);
+        document.body.classList.add('clear-sky');
+        Ambient.start('clouds', { fade: true });
+        card.classList.remove('updating');
+        card.classList.add('clear');
+        btn.classList.add('gone');
+        setSwap(true);
+        card.focus({ preventScroll: true });
+        countUp(num, 12, 100, 1500, run);
+        [...hours.children].forEach((li, i) => setTimeout(() => {
+          if (!alive(run)) return;
+          const icon = li.querySelector('.ic');
+          icon.textContent = slots[i].after;
+          if (!reduceMotion) {
+            icon.animate(
+              [{ transform: 'scale(.2) rotate(-40deg)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+              { duration: 480, easing: 'cubic-bezier(.3,1.5,.5,1)' },
+            );
+          }
+        }, 450 + i * 150));
+
+        await wait(1700);
+        if (!alive(run)) return;
+        btn.remove();
+        Sfx.chime();
+        const c = center(card.querySelector('.fc-icon'));
+        burstSparkles(c.x, c.y, 12, '#ffe08a');
+        card.classList.add('in');
+        await wait(1400);
+        if (!alive(run)) return;
+        showAnswers(run, card);
+      }, { once: true });
+    },
   };
+
+  // The five hourly slots around the plan: gloomy first, sunny after the update.
+  function forecastSlots() {
+    const gloomy = ['🌧️', '☁️', '🌧️', '🌥️', '☁️'];
+    if (!data.date) {
+      const after = ['🌤️', '☀️', data.emoji, '🌈', '✨'];
+      return ['Now', 'Soon', 'Plan', 'After', 'Later'].map((label, i) => ({ label, before: gloomy[i], after: after[i], plan: i === 2 }));
+    }
+    const h = data.date.getHours();
+    const night = hh => hh >= 19 || hh < 6;
+    const label = hh => `${hh % 12 || 12} ${hh < 12 ? 'AM' : 'PM'}`;
+    return [-2, -1, 0, 1, 2].map((o, i) => {
+      const hh = (h + o + 24) % 24;
+      if (o === 0) {
+        const exact = data.date.toLocaleTimeString('en-US', { hour: 'numeric', ...(data.date.getMinutes() ? { minute: '2-digit' } : {}) });
+        return { label: exact, before: gloomy[i], after: data.emoji, plan: true };
+      }
+      const after = o === 1 ? '🌈' : night(hh) ? (o < 0 ? '🌙' : '✨') : (o < 0 ? '🌤️' : '☀️');
+      return { label: label(hh), before: gloomy[i], after, plan: false };
+    });
+  }
+
+  function countUp(el, from, to, duration, run) {
+    if (reduceMotion) {
+      el.textContent = to;
+      return;
+    }
+    const start = performance.now();
+    let lastStep = -1;
+    const frame = now => {
+      if (!alive(run)) return;
+      const p = Math.min(1, (now - start) / duration);
+      const value = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+      el.textContent = value;
+      const step = Math.floor(value / 10);
+      if (step !== lastStep) {
+        lastStep = step;
+        Sfx.tick(step);
+      }
+      if (p < 1) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
 
   function scratchCard(wrap, onDone) {
     const canvas = wrap.querySelector('canvas');
