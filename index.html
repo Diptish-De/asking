@@ -33,6 +33,7 @@
       <button type="button" data-style="polaroid" aria-label="Polaroid" title="Polaroid">📸</button>
       <button type="button" data-style="daisy" aria-label="Daisy" title="Daisy">🌼</button>
       <button type="button" data-style="stars" aria-label="Constellation" title="Constellation">🌌</button>
+      <button type="button" data-style="bottle" aria-label="Message in a bottle" title="Message in a bottle">🌊</button>
     </div>
     <a href="make.html">Make yours →</a>
   </nav>
@@ -499,6 +500,83 @@
     </article>
     <p class="hint">tap the twinkling star</p>
     <button class="skip" type="button">or draw it for me</button>
+  </template>
+
+  <!-- ───────── Style 9: message in a bottle ───────── -->
+  <template id="tpl-bottle">
+    <p class="scene-title">Something washed up for <span data-f="to"></span></p>
+    <div class="sea">
+      <span class="moon" aria-hidden="true"></span>
+      <span class="wave w1" aria-hidden="true"></span>
+      <span class="wave w2" aria-hidden="true"></span>
+      <div class="bottle-wrap">
+        <div class="bottle-bob">
+          <button class="bottle" type="button" aria-label="Pull the cork">
+            <svg viewBox="0 0 90 220" aria-hidden="true">
+              <defs>
+                <linearGradient id="bt-glass" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#6fd6c4" stop-opacity=".5"/>
+                  <stop offset=".35" stop-color="#c4f5ec" stop-opacity=".32"/>
+                  <stop offset=".7" stop-color="#3fa995" stop-opacity=".42"/>
+                  <stop offset="1" stop-color="#1f6f63" stop-opacity=".7"/>
+                </linearGradient>
+                <linearGradient id="bt-paper" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#d4b884"/>
+                  <stop offset=".5" stop-color="#fbf0d6"/>
+                  <stop offset="1" stop-color="#c9a970"/>
+                </linearGradient>
+                <linearGradient id="bt-cork" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#9a6a3c"/>
+                  <stop offset=".5" stop-color="#cfa066"/>
+                  <stop offset="1" stop-color="#85552b"/>
+                </linearGradient>
+              </defs>
+              <g class="paper-in">
+                <rect x="37" y="86" width="16" height="104" rx="6" fill="url(#bt-paper)"/>
+                <path d="M41 96v84M49 96v84" stroke="rgba(150,110,50,.25)"/>
+                <rect x="36" y="128" width="18" height="7" rx="1" fill="#c0392b"/>
+              </g>
+              <path d="M37 20h16v34c0 10 22 18 22 38v102c0 10-6 16-16 16H31c-10 0-16-6-16-16V92c0-20 22-28 22-38Z" fill="url(#bt-glass)" stroke="rgba(220,255,248,.6)" stroke-width="1.5"/>
+              <path d="M22 104v84" stroke="rgba(255,255,255,.55)" stroke-width="4" stroke-linecap="round"/>
+              <path d="M42 27v24" stroke="rgba(255,255,255,.45)" stroke-width="2.5" stroke-linecap="round"/>
+              <rect x="35" y="18" width="20" height="6" rx="2" fill="rgba(200,250,240,.65)"/>
+              <g class="cork">
+                <rect x="38" y="2" width="14" height="22" rx="3" fill="url(#bt-cork)"/>
+                <path d="M41 8h8M41 14h8M42 19h6" stroke="rgba(60,30,10,.28)"/>
+              </g>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <span class="wave w3" aria-hidden="true"></span>
+      <span class="glint" aria-hidden="true"></span>
+    </div>
+    <p class="hint">pull the cork ↑</p>
+    <button class="skip" type="button">or just open it</button>
+  </template>
+
+  <template id="tpl-bottle-letter">
+    <article class="parchment" tabindex="-1">
+      <span class="rod" aria-hidden="true"></span>
+      <div class="parch-paper">
+        <div class="parch-inner">
+          <div class="parch-content paper">
+            <p class="kicker reveal-item">Found at sea · <span data-f="stampDate"></span></p>
+            <p class="greet reveal-item">Dear <span data-f="to"></span>,</p>
+            <p class="parch-line reveal-item">If this found you, the tide knew where to go.</p>
+            <h1 class="headline reveal-item"><span data-f="what"></span><em>?</em></h1>
+            <dl class="details reveal-item">
+              <div><dt>When</dt><dd><span data-f="when"></span> <span class="soon" data-if="countdown" data-f="countdown"></span></dd></div>
+              <div><dt>Where</dt><dd data-f="where"></dd></div>
+            </dl>
+            <p class="note" data-if="note" data-type="note"></p>
+            <p class="sign reveal-item">— <span data-f="from"></span></p>
+            <p class="ps reveal-item">P.S. No need to throw it back.</p>
+          </div>
+        </div>
+      </div>
+      <span class="rod" aria-hidden="true"></span>
+    </article>
   </template>
 
   <!-- ───────── Her answer ───────── -->

@@ -26,6 +26,8 @@
       confetti: ['#ffffff', '#ffd75e', '#ffc8dd', '#b5e48c', '#fff3b0'] },
     stars: { yes: "Written in the stars, I'm in", stamp: 'Aligned', go: 'Look up', ambient: 'stars', ink: '#f6d27a', hearts: 0.45,
       confetti: ['#f6d27a', '#ffffff', '#c3b4ff', '#ffc8dd', '#9bf6ff'] },
+    bottle: { yes: "Message received, I'm in", stamp: 'Received', go: 'Walk to the shore', ambient: 'stars', ink: '#1d4e89', hearts: 0.35,
+      confetti: ['#7fe0d0', '#ffffff', '#9fd8ff', '#ffe7a8', '#ffc8dd'] },
   };
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -723,6 +725,136 @@
         }
       });
     },
+  };
+
+  // Message in a bottle: it drifts in, she pulls the cork, the note slides out and unrolls.
+  RENDER.bottle = run => {
+    const frag = tpl('tpl-bottle');
+    const sea = frag.querySelector('.sea');
+    const btn = frag.querySelector('.bottle');
+    const svg = btn.querySelector('svg');
+    const cork = svg.querySelector('.cork');
+    const paper = svg.querySelector('.paper-in');
+    const hint = frag.querySelector('.hint');
+    const skip = frag.querySelector('.skip');
+    stage.append(frag);
+    Sfx.waves();
+
+    let opened = false;
+    let pulling = false;
+    let startY = null;
+    let pulled = 0;
+    let moved = false;
+    let lastSqueak = 0;
+    let k = 1;
+    const setCork = v => {
+      pulled = v;
+      cork.style.transform = v ? `translateY(${-v}px)` : '';
+    };
+
+    btn.addEventListener('pointerdown', e => {
+      if (opened || pulling) return;
+      startY = e.clientY;
+      moved = false;
+      k = svg.getBoundingClientRect().width / 90 || 1;
+      cork.style.transition = 'none';
+      try { btn.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+    });
+    btn.addEventListener('pointermove', e => {
+      if (startY === null || opened) return;
+      const dy = Math.max(0, startY - e.clientY);
+      if (dy > 6) moved = true;
+      setCork(Math.min(34, (dy / k) * 0.8));
+      const now = performance.now();
+      if (moved && now - lastSqueak > 110) {
+        lastSqueak = now;
+        Sfx.squeak();
+        buzz(4);
+      }
+      if (pulled >= 30) pop();
+    });
+    const release = () => {
+      if (startY === null || opened) return;
+      startY = null;
+      if (!moved) return;
+      cork.style.transition = 'transform .35s cubic-bezier(.3,1.6,.5,1)';
+      setCork(0);
+      hint.textContent = 'pull it a bit higher ↑';
+    };
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('click', () => {
+      if (!moved) autoPull();
+      moved = false;
+    });
+    skip.addEventListener('click', () => autoPull());
+
+    async function autoPull() {
+      if (opened || pulling) return;
+      pulling = true;
+      cork.style.transition = 'transform .16s ease-out';
+      for (const v of [9, 5, 18, 13, 30]) {
+        setCork(v);
+        Sfx.squeak();
+        buzz(5);
+        await wait(170);
+        if (!alive(run)) return;
+      }
+      pop();
+    }
+
+    async function pop() {
+      if (opened) return;
+      opened = true;
+      startY = null;
+      btn.disabled = true;
+      [hint, skip].forEach(el => el.classList.add('gone'));
+      Sfx.cork();
+      buzz([20, 30, 40]);
+      const c = center(cork);
+      burstSparkles(c.x, c.y, 14, '#cdefff');
+      cork.style.transition = 'none';
+      if (reduceMotion) cork.style.opacity = '0';
+      else {
+        cork.animate(
+          [{ transform: `translateY(${-pulled}px)`, opacity: 1 }, { transform: 'translate(46px, -190px) rotate(420deg)', opacity: 0 }],
+          { duration: 900, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'forwards' },
+        );
+      }
+      await wait(450);
+      if (!alive(run)) return;
+      btn.classList.add('tipped');
+      Sfx.splash();
+      await wait(950);
+      if (!alive(run)) return;
+      paper.classList.add('out');
+      Sfx.paper();
+      await wait(1250);
+      if (!alive(run)) return;
+
+      const from = paper.getBoundingClientRect();
+      paper.style.visibility = 'hidden';
+      [hint, skip].forEach(el => el.remove());
+      ghostOut(sea, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(50px)' }], 800);
+      Ambient.start('tide', { fade: true });
+      const letterFrag = tpl('tpl-bottle-letter');
+      const letter = letterFrag.querySelector('.parchment');
+      stage.append(letterFrag);
+      letter.focus({ preventScroll: true });
+      await flipFrom(letter, from, 800);
+      if (!alive(run)) return;
+      letter.classList.add('open');
+      Sfx.paper();
+      await wait(350);
+      letter.classList.add('in');
+      await wait(1300);
+      if (!alive(run)) return;
+      const note = letter.querySelector('[data-type="note"]');
+      if (note) await type(note, data.note, run);
+      if (!alive(run)) return;
+      await wait(250);
+      showAnswers(run, letter);
+    }
   };
 
   function askMotion() {

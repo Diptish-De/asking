@@ -303,6 +303,62 @@ const Fx = (() => {
           });
         },
       },
+      // moonlit shore: stars above, slow waves and moonlight glinting along the bottom
+      tide: {
+        count: 110,
+        blend: 'source-over',
+        make() {
+          return { x: rand(0, W), y: rand(0, H * 0.72), r: rand(0.4, 1.4), a: rand(0.3, 1), sp: rand(600, 2400), ph: rand(0, 6.28) };
+        },
+        step() {},
+        draw(p, t) {
+          ctx.globalAlpha = p.a * (0.5 + 0.5 * Math.sin(t / p.sp + p.ph));
+          ctx.fillStyle = '#fff';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, 6.283);
+          ctx.fill();
+        },
+        extra(t) {
+          const mx = W * 0.74;
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.3;
+          ctx.drawImage(glow('255,240,205'), mx - 90, -40, 180, 180);
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = 1;
+
+          const layers = [
+            [0.8, 6, 170, 0.00025, 'rgba(31,85,126,.5)'],
+            [0.86, 8, 230, -0.0004, 'rgba(23,63,98,.75)'],
+            [0.92, 10, 300, 0.0006, 'rgba(12,40,66,.94)'],
+          ];
+          for (const [base, amp, len, sp, color] of layers) {
+            const y0 = H * base;
+            const wave = x => y0 + Math.sin((x / len) * 6.283 + t * sp) * amp + Math.sin((x / (len * 0.47)) * 6.283 - t * sp * 1.6) * amp * 0.35;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(0, H);
+            for (let x = 0; x <= W + 8; x += 8) ctx.lineTo(x, wave(x));
+            ctx.lineTo(W + 8, H);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(210,235,255,.16)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            for (let x = 0; x <= W + 8; x += 8) {
+              if (x) ctx.lineTo(x, wave(x));
+              else ctx.moveTo(x, wave(x));
+            }
+            ctx.stroke();
+          }
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = '#fff2cf';
+          for (let i = 0; i < 16; i++) {
+            const w = (8 + i * 2.2) * (0.5 + 0.5 * Math.sin(t / 420 + i * 1.9));
+            ctx.globalAlpha = 0.35 * (1 - i / 18);
+            ctx.fillRect(mx - w / 2 + Math.sin(t / 900 + i) * 6, H * 0.81 + i * (H * 0.012), w, 1.6);
+          }
+        },
+      },
       // clear sky: big soft clouds drifting across
       clouds: {
         count: 8,
@@ -665,6 +721,54 @@ const Fx = (() => {
         };
         loops.add(stop);
         return stop;
+      },
+      // Waves washing in and out until the returned function is called.
+      waves() {
+        const a = audio();
+        if (!a) return () => {};
+        const t = a.currentTime;
+        const src = a.createBufferSource();
+        src.buffer = noiseBuffer(a);
+        src.loop = true;
+        const lp = a.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 650;
+        const swell = a.createGain();
+        swell.gain.value = 0.022;
+        const lfo = a.createOscillator();
+        lfo.frequency.value = 0.12;
+        const lfoVol = a.createGain();
+        lfoVol.gain.value = 0.019;
+        const lfoTone = a.createGain();
+        lfoTone.gain.value = 260;
+        lfo.connect(lfoVol).connect(swell.gain);
+        lfo.connect(lfoTone).connect(lp.frequency);
+        const gain = a.createGain();
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(1, t + 2);
+        src.connect(lp).connect(swell).connect(gain).connect(a.destination);
+        src.start();
+        lfo.start();
+        const stop = () => {
+          if (!loops.delete(stop)) return;
+          const now = a.currentTime;
+          gain.gain.cancelScheduledValues(now);
+          gain.gain.setValueAtTime(gain.gain.value, now);
+          gain.gain.linearRampToValueAtTime(0, now + 1.2);
+          src.stop(now + 1.3);
+          lfo.stop(now + 1.3);
+        };
+        loops.add(stop);
+        return stop;
+      },
+      squeak() { tone(1150, { type: 'triangle', dur: 0.09, vol: 0.02, to: 1500 }); },
+      cork() {
+        tone(420, { dur: 0.1, vol: 0.22, to: 150 });
+        noise({ dur: 0.05, vol: 0.2, freq: 2200, q: 1.4 });
+      },
+      splash() {
+        noise({ dur: 0.6, vol: 0.1, freq: 1400, to: 350, q: 0.5 });
+        noise({ dur: 0.25, vol: 0.05, freq: 3800, type: 'highpass', at: 0.03 });
       },
       stopLoops() { [...loops].forEach(stop => stop()); },
       soft() { tone(523.25, { dur: 1, vol: 0.05 }); tone(659.25, { dur: 1, vol: 0.04, at: 0.14 }); },
