@@ -220,6 +220,89 @@ const Fx = (() => {
           }
         },
       },
+      // spring: petals tumbling down on the breeze
+      petals: {
+        count: 34,
+        blend: 'source-over',
+        make(initial) {
+          return {
+            x: rand(-40, W), y: initial ? rand(-40, H) : rand(-80, -16),
+            s: rand(4.5, 9.5), vy: rand(0.35, 0.85), vx: rand(0.12, 0.45),
+            rot: rand(0, 6.28), vr: rand(-0.03, 0.03), tilt: rand(0, 6.28), vt: rand(0.03, 0.08),
+            ph: rand(0, 6.28), a: rand(0.45, 0.9),
+            c: pick(['#ffffff', '#fde2ec', '#ffd3e4', '#fff3d6']),
+          };
+        },
+        step(p, dt, t) {
+          p.y += p.vy * dt;
+          p.x += (p.vx + Math.sin(t / 1100 + p.ph) * 0.55) * dt;
+          p.rot += p.vr * dt;
+          p.tilt += p.vt * dt;
+          if (p.y > H + 20 || p.x > W + 30) Object.assign(p, this.make(false));
+        },
+        draw(p) {
+          ctx.globalAlpha = p.a;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.scale(1, 0.25 + 0.75 * Math.abs(Math.cos(p.tilt)));
+          ctx.fillStyle = p.c;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.s * 0.55, p.s, 0, 0, 6.283);
+          ctx.fill();
+          ctx.restore();
+        },
+      },
+      // cosy evening: strings of warm fairy lights and floating dust
+      fairy: {
+        count: 30,
+        blend: 'lighter',
+        make(initial) {
+          return {
+            x: rand(0, W), y: initial ? rand(0, H) : H + 30,
+            r: rand(1, 2.8), a: rand(0.25, 0.65),
+            vy: rand(-0.1, -0.35), sway: rand(0.2, 0.8), ph: rand(0, 6.28),
+            c: Math.random() < 0.7 ? '255,206,150' : '255,170,190',
+          };
+        },
+        ...drift,
+        extra(t) {
+          const strands = [
+            [-20, Math.min(H * 0.05, 44), W + 20, Math.min(H * 0.11, 92), 46],
+            [-20, Math.min(H * 0.2, 170), W + 20, Math.min(H * 0.13, 112), 38],
+          ];
+          strands.forEach(([x0, y0, x1, y1, sag], si) => {
+            const cx = (x0 + x1) / 2;
+            const cy = (y0 + y1) / 2 + sag * 2;
+            const at = u => [
+              (1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * cx + u * u * x1,
+              (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * cy + u * u * y1,
+            ];
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 0.55;
+            ctx.strokeStyle = '#1a0d0a';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.quadraticCurveTo(cx, cy, x1, y1);
+            ctx.stroke();
+            const n = Math.max(6, Math.round(W / 46));
+            ctx.globalCompositeOperation = 'lighter';
+            for (let i = 1; i < n; i++) {
+              const [x, y] = at(i / n);
+              const tw = 0.6 + 0.4 * Math.sin(t / 650 + i * 1.7 + si * 2.3);
+              const warm = (i + si) % 4 ? '255,196,120' : '255,150,170';
+              ctx.globalAlpha = 0.5 * tw;
+              ctx.drawImage(glow(warm), x - 17, y - 13, 34, 34);
+              ctx.globalAlpha = 0.9 * tw;
+              ctx.fillStyle = '#fff1d0';
+              ctx.beginPath();
+              ctx.arc(x, y + 4, 2.1, 0, 6.283);
+              ctx.fill();
+            }
+          });
+        },
+      },
       // clear sky: big soft clouds drifting across
       clouds: {
         count: 8,
@@ -322,7 +405,17 @@ const Fx = (() => {
   })();
 
   // ───────────────────────── confetti ─────────────────────────
-  function confetti({ x = innerWidth / 2, y = innerHeight * 0.7, colors, count = 120, angle = -90, spread = 70, power = 15 } = {}) {
+  function heartPath(ctx, s) {
+    ctx.beginPath();
+    ctx.moveTo(0, s * 0.45);
+    ctx.bezierCurveTo(-s * 0.05, s * 0.38, -s * 0.5, s * 0.12, -s * 0.5, -s * 0.12);
+    ctx.bezierCurveTo(-s * 0.5, -s * 0.38, -s * 0.18, -s * 0.48, 0, -s * 0.25);
+    ctx.bezierCurveTo(s * 0.18, -s * 0.48, s * 0.5, -s * 0.38, s * 0.5, -s * 0.12);
+    ctx.bezierCurveTo(s * 0.5, s * 0.12, s * 0.05, s * 0.38, 0, s * 0.45);
+    ctx.fill();
+  }
+
+  function confetti({ x = innerWidth / 2, y = innerHeight * 0.7, colors, count = 120, angle = -90, spread = 70, power = 15, hearts = 0 } = {}) {
     if (reduceMotion) return;
     const c = document.createElement('canvas');
     c.className = 'fx-layer';
@@ -346,7 +439,7 @@ const Fx = (() => {
         w: rand(5, 10), h: rand(8, 16),
         rot: rand(0, 6.28), vr: rand(-0.25, 0.25),
         tilt: rand(0, 6.28), vt: rand(0.08, 0.2),
-        round: Math.random() < 0.3,
+        shape: Math.random() < hearts ? 'heart' : Math.random() < 0.3 ? 'round' : 'rect',
         color: colors[i % colors.length],
       };
     });
@@ -371,7 +464,10 @@ const Fx = (() => {
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
         ctx.fillStyle = p.color;
-        if (p.round) {
+        if (p.shape === 'heart') {
+          ctx.scale(0.35 + 0.65 * flutter, 1);
+          heartPath(ctx, p.h * 1.25);
+        } else if (p.shape === 'round') {
           ctx.beginPath();
           ctx.ellipse(0, 0, p.w / 2, (p.w / 2) * flutter + 0.5, 0, 0, 6.283);
           ctx.fill();
@@ -385,12 +481,22 @@ const Fx = (() => {
     })(last);
   }
 
-  function celebrate(colors) {
+  function celebrate(colors, hearts = 0.2) {
     const W = innerWidth;
     const H = innerHeight;
-    confetti({ x: -10, y: H * 0.85, angle: -60, spread: 40, power: 21, count: 80, colors });
-    confetti({ x: W + 10, y: H * 0.85, angle: -120, spread: 40, power: 21, count: 80, colors });
-    setTimeout(() => confetti({ x: W / 2, y: H * 0.45, angle: -90, spread: 360, power: 9, count: 70, colors }), 180);
+    confetti({ x: -10, y: H * 0.85, angle: -60, spread: 40, power: 21, count: 80, colors, hearts });
+    confetti({ x: W + 10, y: H * 0.85, angle: -120, spread: 40, power: 21, count: 80, colors, hearts });
+    setTimeout(() => confetti({ x: W / 2, y: H * 0.45, angle: -90, spread: 360, power: 9, count: 70, colors, hearts }), 180);
+  }
+
+  // A camera flash over the whole screen.
+  function flash() {
+    if (reduceMotion) return;
+    const el = document.createElement('div');
+    el.className = 'fx-flash';
+    document.body.append(el);
+    el.animate([{ opacity: 0 }, { opacity: 0.95, offset: 0.1 }, { opacity: 0 }], { duration: 750, easing: 'ease-out' })
+      .onfinish = () => el.remove();
   }
 
   // ───────────────────────── small DOM particles ─────────────────────────
@@ -450,6 +556,7 @@ const Fx = (() => {
     let noiseBuf = null;
     let muted = false;
     const loops = new Set();
+    const SCALE = [523.25, 587.33, 659.25, 783.99, 880];
     try { muted = localStorage.getItem('ask:muted') === '1'; } catch { /* private mode */ }
 
     function audio() {
@@ -561,6 +668,49 @@ const Fx = (() => {
       },
       stopLoops() { [...loops].forEach(stop => stop()); },
       soft() { tone(523.25, { dur: 1, vol: 0.05 }); tone(659.25, { dur: 1, vol: 0.04, at: 0.14 }); },
+      // A music-box note; i walks up a pentatonic scale.
+      note(i = 0, vol = 0.07) {
+        const f = SCALE[i % SCALE.length] * 2 ** Math.floor(i / SCALE.length);
+        tone(f, { dur: 1.6, vol });
+        tone(f * 2, { dur: 0.5, vol: vol * 0.3 });
+        tone(f * 3.01, { type: 'triangle', dur: 0.16, vol: vol * 0.12 });
+      },
+      chord() {
+        [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => {
+          tone(f, { dur: 2.4, vol: 0.05, at: i * 0.08 });
+          tone(f * 2, { dur: 0.8, vol: 0.012, at: i * 0.08 });
+        });
+      },
+      pluck() { noise({ dur: 0.05, vol: 0.08, freq: 2600, q: 1.2 }); },
+      flap() { noise({ dur: 0.1, vol: 0.06, freq: 1500, q: 0.7 }); },
+      shutter() {
+        noise({ dur: 0.04, vol: 0.3, freq: 4200, q: 1.5 });
+        noise({ dur: 0.07, vol: 0.22, freq: 1600, q: 1.1, at: 0.06 });
+        tone(180, { type: 'square', dur: 0.04, vol: 0.03, at: 0.06 });
+      },
+      // The little motor pushing the photo out.
+      whir(dur = 1.3) {
+        const a = audio();
+        if (!a) return;
+        const t = a.currentTime;
+        const osc = a.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(70, t);
+        osc.frequency.linearRampToValueAtTime(96, t + 0.2);
+        osc.frequency.linearRampToValueAtTime(82, t + dur);
+        const lp = a.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 700;
+        const g = a.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.05, t + 0.06);
+        g.gain.setValueAtTime(0.05, t + dur - 0.15);
+        g.gain.linearRampToValueAtTime(0, t + dur);
+        osc.connect(lp).connect(g).connect(a.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.05);
+        noise({ dur, vol: 0.025, freq: 1200, q: 2 });
+      },
     };
   })();
 
@@ -568,5 +718,5 @@ const Fx = (() => {
     try { navigator.vibrate?.(pattern); } catch { /* not supported */ }
   }
 
-  return { Ambient, confetti, celebrate, sparkle, burstSparkles, crumbs, Sfx, buzz, reduceMotion };
+  return { Ambient, confetti, celebrate, flash, sparkle, burstSparkles, crumbs, Sfx, buzz, reduceMotion };
 })();

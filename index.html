@@ -24,11 +24,16 @@
   </button>
 
   <nav class="demo-bar" id="demo-bar" hidden aria-label="Try each style">
-    <button type="button" data-style="letter" aria-label="Sealed letter" title="Sealed letter">💌</button>
-    <button type="button" data-style="ticket" aria-label="Boarding pass" title="Boarding pass">✈️</button>
-    <button type="button" data-style="scratch" aria-label="Scratch card" title="Scratch card">✨</button>
-    <button type="button" data-style="fortune" aria-label="Fortune cookie" title="Fortune cookie">🥠</button>
-    <button type="button" data-style="weather" aria-label="Weather forecast" title="Weather forecast">⛅</button>
+    <div class="demo-styles">
+      <button type="button" data-style="letter" aria-label="Sealed letter" title="Sealed letter">💌</button>
+      <button type="button" data-style="ticket" aria-label="Boarding pass" title="Boarding pass">✈️</button>
+      <button type="button" data-style="scratch" aria-label="Scratch card" title="Scratch card">✨</button>
+      <button type="button" data-style="fortune" aria-label="Fortune cookie" title="Fortune cookie">🥠</button>
+      <button type="button" data-style="weather" aria-label="Weather forecast" title="Weather forecast">⛅</button>
+      <button type="button" data-style="polaroid" aria-label="Polaroid" title="Polaroid">📸</button>
+      <button type="button" data-style="daisy" aria-label="Daisy" title="Daisy">🌼</button>
+      <button type="button" data-style="stars" aria-label="Constellation" title="Constellation">🌌</button>
+    </div>
     <a href="make.html">Make yours →</a>
   </nav>
 
@@ -268,6 +273,232 @@
         </div>
       </div>
     </article>
+  </template>
+
+  <!-- ───────── Style 6: polaroid ───────── -->
+  <template id="tpl-polaroid">
+    <p class="scene-title">A photo for <span data-f="to"></span></p>
+    <div class="cam-wrap">
+      <button class="camera" type="button" aria-label="Press the shutter">
+        <svg viewBox="0 0 260 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="cam-body" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fdfaf4"/>
+              <stop offset="1" stop-color="#e2d8ca"/>
+            </linearGradient>
+            <linearGradient id="cam-top" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#3b3531"/>
+              <stop offset="1" stop-color="#201c19"/>
+            </linearGradient>
+            <radialGradient id="cam-glass" cx=".38" cy=".34" r=".72">
+              <stop offset="0" stop-color="#7d8fd0"/>
+              <stop offset=".45" stop-color="#26294f"/>
+              <stop offset="1" stop-color="#0a0a16"/>
+            </radialGradient>
+            <linearGradient id="cam-flash" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffffff"/>
+              <stop offset="1" stop-color="#c6cad2"/>
+            </linearGradient>
+          </defs>
+          <rect x="26" y="6" width="208" height="64" rx="16" fill="url(#cam-top)"/>
+          <rect x="40" y="18" width="74" height="34" rx="7" fill="url(#cam-flash)"/>
+          <path d="M46 26h62M46 33h62M46 40h62M46 47h62" stroke="rgba(0,0,0,.1)" stroke-width="1.5"/>
+          <rect class="flash-glow" x="40" y="18" width="74" height="34" rx="7" fill="#fffbe8" opacity="0"/>
+          <rect x="180" y="20" width="38" height="30" rx="7" fill="#0e0d10"/>
+          <rect x="186" y="25" width="12" height="6" rx="3" fill="rgba(255,255,255,.22)"/>
+          <rect x="8" y="54" width="244" height="140" rx="28" fill="url(#cam-body)"/>
+          <rect x="8.5" y="54.5" width="243" height="139" rx="27.5" fill="none" stroke="rgba(0,0,0,.08)"/>
+          <rect class="cam-stripe" x="8" y="104" width="244" height="6"/>
+          <rect class="cam-stripe2" x="8" y="112" width="244" height="4"/>
+          <circle cx="130" cy="118" r="52" fill="#2a2522"/>
+          <circle cx="130" cy="118" r="51" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2"/>
+          <circle cx="130" cy="118" r="42" fill="#141210"/>
+          <circle cx="130" cy="118" r="32" fill="url(#cam-glass)"/>
+          <circle cx="130" cy="118" r="13" fill="#05050b"/>
+          <ellipse cx="117" cy="104" rx="9" ry="5.5" fill="rgba(255,255,255,.55)" transform="rotate(-32 117 104)"/>
+          <circle cx="145" cy="133" r="3" fill="rgba(255,255,255,.22)"/>
+          <g class="shutter"><circle cx="222" cy="84" r="11" fill="#e2483a"/><circle cx="219" cy="81" r="4" fill="rgba(255,255,255,.35)"/></g>
+          <rect x="58" y="181" width="144" height="5" rx="2.5" fill="#2a2420"/>
+        </svg>
+      </button>
+      <div class="eject" aria-hidden="true"><span class="mini-photo"><span class="mini-img"></span></span></div>
+    </div>
+    <p class="hint">press the red button</p>
+  </template>
+
+  <template id="tpl-polaroid-card">
+    <div class="album" tabindex="-1">
+      <figure class="polaroid" style="--dev:0">
+        <div class="photo">
+          <img class="photo-img" alt="">
+          <svg class="photo-art" viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="pa-sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#2b1d4f"/>
+                <stop offset=".42" stop-color="#9b3f72"/>
+                <stop offset=".7" stop-color="#f08a5d"/>
+                <stop offset=".86" stop-color="#ffc98b"/>
+              </linearGradient>
+              <radialGradient id="pa-sun">
+                <stop offset="0" stop-color="#fff6d5"/>
+                <stop offset=".6" stop-color="#ffd08a"/>
+                <stop offset="1" stop-color="#ffb070"/>
+              </radialGradient>
+              <radialGradient id="pa-glow">
+                <stop offset="0" stop-color="#ffd9a0" stop-opacity=".75"/>
+                <stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="240" height="240" fill="url(#pa-sky)"/>
+            <g fill="#fff" opacity=".7"><circle cx="30" cy="26" r=".9"/><circle cx="66" cy="14" r=".7"/><circle cx="112" cy="34" r=".8"/><circle cx="196" cy="22" r="1"/><circle cx="214" cy="52" r=".6"/><circle cx="160" cy="10" r=".7"/><circle cx="86" cy="50" r=".6"/></g>
+            <circle cx="160" cy="160" r="84" fill="url(#pa-glow)"/>
+            <circle cx="160" cy="162" r="30" fill="url(#pa-sun)"/>
+            <path d="M0 168Q50 142 104 158T200 150T240 156V240H0Z" fill="#7a3565" opacity=".85"/>
+            <path d="M0 196Q70 166 140 184T240 178V240H0Z" fill="#2a1431"/>
+            <g fill="#2a1431">
+              <circle cx="92.5" cy="163" r="5.4"/>
+              <path d="M84 182c0-9 3.4-14 8-14s8 5 8 14Z"/>
+              <circle cx="104" cy="160.5" r="5.8"/>
+              <path d="M96 182c0-10 3.8-15.5 8.6-15.5s8.6 5.5 8.6 15.5Z"/>
+            </g>
+            <path d="M98.4 145.5c-1.6-2.4-5.4-1.2-4.4 1.8.7 2 4.4 4.2 4.4 4.2s3.7-2.2 4.4-4.2c1-3-2.8-4.2-4.4-1.8Z" fill="#ff8fab"/>
+            <path d="M168 74q4-4 8 0q4-4 8 0M188 88q3-3 6 0q3-3 6 0" stroke="#2a1431" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".7"/>
+          </svg>
+          <span class="photo-leak"></span>
+          <span class="photo-chem"></span>
+        </div>
+        <figcaption>
+          <span class="cap-main"></span>
+          <span class="cap-sub reveal-item"><span data-f="when"></span> · <span data-f="where"></span></span>
+        </figcaption>
+      </figure>
+      <div class="pin-note paper reveal-item">
+        <span class="tape" aria-hidden="true"></span>
+        <p class="note" data-if="note" data-f="note"></p>
+        <p class="pin-sign">— <span data-f="from"></span> <span class="soon" data-if="countdown" data-f="countdown"></span></p>
+      </div>
+    </div>
+    <p class="hint dev-hint">shake it, or rub the photo</p>
+    <button class="skip" type="button">or just develop it</button>
+  </template>
+
+  <!-- ───────── Style 7: daisy ───────── -->
+  <template id="tpl-daisy">
+    <p class="scene-title">Let the daisy decide</p>
+    <p class="chant" aria-live="polite"></p>
+    <button class="daisy" type="button" aria-label="Pluck a petal">
+      <svg viewBox="0 0 260 380" aria-hidden="true">
+        <defs>
+          <linearGradient id="dz-petal" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stop-color="#f6d3e2"/>
+            <stop offset=".35" stop-color="#fffafc"/>
+            <stop offset="1" stop-color="#ffffff"/>
+          </linearGradient>
+          <radialGradient id="dz-center" cx=".42" cy=".36" r=".72">
+            <stop offset="0" stop-color="#ffe98a"/>
+            <stop offset=".6" stop-color="#ffc53d"/>
+            <stop offset="1" stop-color="#dc8c16"/>
+          </radialGradient>
+          <pattern id="dz-dots" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+            <circle cx="3" cy="3" r="1.05" fill="#a85f0a" opacity=".45"/>
+          </pattern>
+          <linearGradient id="dz-leaf" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#86c35f"/>
+            <stop offset="1" stop-color="#3d7731"/>
+          </linearGradient>
+        </defs>
+        <g class="flower">
+          <path d="M130 150C124 220 140 290 128 380" stroke="#4e8a3a" stroke-width="7" fill="none" stroke-linecap="round"/>
+          <path d="M132 262c22-26 58-28 74-18-18 18-48 26-74 18Z" fill="url(#dz-leaf)"/>
+          <path d="M130 304c-22-24-56-24-70-14 18 16 46 22 70 14Z" fill="url(#dz-leaf)"/>
+          <g class="petals"></g>
+          <g class="dz-center">
+            <circle cx="130" cy="128" r="27" fill="url(#dz-center)"/>
+            <circle cx="130" cy="128" r="27" fill="url(#dz-dots)"/>
+            <ellipse cx="121" cy="119" rx="8" ry="5" fill="rgba(255,255,255,.4)" transform="rotate(-30 121 119)"/>
+          </g>
+        </g>
+      </svg>
+    </button>
+    <p class="hint">tap to pluck a petal</p>
+    <button class="skip" type="button">or pluck them all</button>
+  </template>
+
+  <template id="tpl-daisy-card">
+    <article class="pressed paper" tabindex="-1">
+      <svg class="pressed-flower" viewBox="0 0 120 170" aria-hidden="true">
+        <path d="M60 64C58 100 66 130 60 168" stroke="#7d9b62" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M61 118c12-13 29-14 37-9-9 9-24 13-37 9Z" fill="#9db87f"/>
+        <g fill="#fffaf2" stroke="#eadccb" stroke-width=".8">
+          <ellipse cx="60" cy="34" rx="7" ry="20"/><ellipse cx="60" cy="34" rx="7" ry="20" transform="rotate(40 60 58)"/>
+          <ellipse cx="60" cy="34" rx="7" ry="20" transform="rotate(80 60 58)"/><ellipse cx="60" cy="34" rx="7" ry="20" transform="rotate(120 60 58)"/>
+          <ellipse cx="60" cy="34" rx="7" ry="20" transform="rotate(160 60 58)"/><ellipse cx="60" cy="34" rx="7" ry="20" transform="rotate(200 60 58)"/>
+          <ellipse cx="60" cy="34" rx="7" ry="20" transform="rotate(240 60 58)"/><ellipse cx="60" cy="34" rx="7" ry="20" transform="rotate(280 60 58)"/>
+          <ellipse cx="60" cy="34" rx="7" ry="20" transform="rotate(320 60 58)"/>
+        </g>
+        <circle cx="60" cy="58" r="12" fill="#f2c14e"/>
+      </svg>
+      <span class="tape" aria-hidden="true"></span>
+      <p class="kicker reveal-item">The daisy has spoken</p>
+      <h1 class="headline reveal-item"><span data-f="what"></span><em>?</em></h1>
+      <p class="with reveal-item">with me, <span data-f="to"></span></p>
+      <dl class="details reveal-item">
+        <div><dt>When</dt><dd><span data-f="when"></span> <span class="soon" data-if="countdown" data-f="countdown"></span></dd></div>
+        <div><dt>Where</dt><dd data-f="where"></dd></div>
+      </dl>
+      <p class="note reveal-item" data-if="note" data-f="note"></p>
+      <p class="sign reveal-item">— <span data-f="from"></span></p>
+    </article>
+  </template>
+
+  <!-- ───────── Style 8: constellation ───────── -->
+  <template id="tpl-stars">
+    <p class="scene-title">Look up, <span data-f="to"></span></p>
+    <article class="starchart" tabindex="-1">
+      <div class="sky">
+        <svg viewBox="0 0 300 270" aria-hidden="true">
+          <defs>
+            <radialGradient id="st-glow">
+              <stop offset="0" stop-color="#fff" stop-opacity=".95"/>
+              <stop offset=".25" stop-color="#dcd2ff" stop-opacity=".5"/>
+              <stop offset="1" stop-color="#b9a8ff" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="st-heart" cx=".5" cy=".45" r=".62">
+              <stop offset="0" stop-color="#ff9ec4" stop-opacity=".42"/>
+              <stop offset="1" stop-color="#b9a8ff" stop-opacity="0"/>
+            </radialGradient>
+            <filter id="st-soft" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="2.4" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <g class="faint"></g>
+          <polygon class="heart-fill" fill="url(#st-heart)"/>
+          <g class="lines" filter="url(#st-soft)"></g>
+          <line class="aim"/>
+          <g class="pts"></g>
+        </svg>
+        <p class="const-name" data-f="constellation"></p>
+      </div>
+      <div class="chart-more">
+        <div>
+          <div class="cert">
+            <p class="kicker reveal-item">A new constellation · <span data-f="stampDate"></span></p>
+            <p class="coords reveal-item" data-f="coords"></p>
+            <p class="cert-line reveal-item">I rearranged a few stars. Hope that's okay.</p>
+            <dl class="cert-grid reveal-item">
+              <div class="wide"><dt>Best enjoyed with</dt><dd><span data-f="emoji"></span> <span data-f="what"></span></dd></div>
+              <div><dt>Next visible</dt><dd><span data-f="when"></span> <span class="soon" data-if="countdown" data-f="countdown"></span></dd></div>
+              <div><dt>Best seen from</dt><dd data-f="where"></dd></div>
+            </dl>
+            <p class="note reveal-item" data-if="note" data-f="note"></p>
+            <p class="cert-by reveal-item">Discovered by <span data-f="from"></span></p>
+          </div>
+        </div>
+      </div>
+    </article>
+    <p class="hint">tap the twinkling star</p>
+    <button class="skip" type="button">or draw it for me</button>
   </template>
 
   <!-- ───────── Her answer ───────── -->

@@ -41,9 +41,23 @@
             <label class="style-opt" data-theme="scratch"><input type="radio" name="look" value="scratch"><span><b>✨</b><small>Scratch card</small></span></label>
             <label class="style-opt" data-theme="fortune"><input type="radio" name="look" value="fortune"><span><b>🥠</b><small>Fortune cookie</small></span></label>
             <label class="style-opt" data-theme="weather"><input type="radio" name="look" value="weather"><span><b>⛅</b><small>Forecast</small></span></label>
+            <label class="style-opt" data-theme="polaroid"><input type="radio" name="look" value="polaroid"><span><b>📸</b><small>Polaroid</small></span></label>
+            <label class="style-opt" data-theme="daisy"><input type="radio" name="look" value="daisy"><span><b>🌼</b><small>Daisy</small></span></label>
+            <label class="style-opt" data-theme="stars"><input type="radio" name="look" value="stars"><span><b>🌌</b><small>Stars</small></span></label>
             <label class="style-opt"><input type="radio" name="look" value="any"><span><b>🎲</b><small>Surprise me</small></span></label>
           </div>
         </fieldset>
+
+        <div class="field" id="photo-field" hidden>
+          <span class="legend">Photo for the Polaroid <span class="optional">(optional)</span></span>
+          <div class="photo-pick">
+            <span class="photo-thumb" id="photo-thumb" aria-hidden="true">🌅</span>
+            <input id="photo" type="file" accept="image/*" class="sr-only">
+            <label class="btn btn-ghost btn-sm" for="photo" id="photo-label">Choose a photo</label>
+            <button class="mini" type="button" id="photo-clear" hidden>Remove</button>
+          </div>
+          <p class="help" id="photo-help">Shrunk and tucked inside the link itself, never uploaded anywhere. Without one, she gets a little sunset drawing.</p>
+        </div>
 
         <div class="field">
           <span class="legend" id="plan-label">The plan</span>

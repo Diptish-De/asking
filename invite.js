@@ -1,5 +1,5 @@
 (() => {
-  const { Ambient, Sfx, celebrate, sparkle, burstSparkles, crumbs, buzz, reduceMotion } = Fx;
+  const { Ambient, Sfx, celebrate, flash, sparkle, burstSparkles, crumbs, buzz, reduceMotion } = Fx;
   const stage = document.getElementById('stage');
   const demoBar = document.getElementById('demo-bar');
   const soundBtn = document.getElementById('sound');
@@ -20,6 +20,19 @@
       confetti: ['#f4b942', '#e63946', '#ffd6a5', '#ffffff', '#ff8c42'] },
     weather: { yes: "Rain or shine, I'm in", stamp: 'Confirmed', go: 'Check the forecast', ambient: 'rain', ink: '#ffe08a',
       confetti: ['#ffd166', '#ffffff', '#8ecae6', '#ffb703', '#bde0fe'] },
+    polaroid: { yes: "Let's make this memory", stamp: 'A keeper', go: "Let's see it", ambient: 'fairy', ink: '#c0392b', hearts: 0.45,
+      confetti: ['#ffb4a2', '#ffcdb2', '#ffffff', '#e5989b', '#ffd6a5'] },
+    daisy: { yes: "The daisy's right, I'm in", stamp: 'Daisy approved', go: 'What did it say?', ambient: 'petals', ink: '#2f7d32', hearts: 0.45,
+      confetti: ['#ffffff', '#ffd75e', '#ffc8dd', '#b5e48c', '#fff3b0'] },
+    stars: { yes: "Written in the stars, I'm in", stamp: 'Aligned', go: 'Look up', ambient: 'stars', ink: '#f6d27a', hearts: 0.45,
+      confetti: ['#f6d27a', '#ffffff', '#c3b4ff', '#ffc8dd', '#9bf6ff'] },
+  };
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const svgEl = (tag, attrs = {}) => {
+    const n = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    return n;
   };
 
   let data;
@@ -117,6 +130,11 @@
     document.body.classList.toggle('is-demo', isDemo);
     demoBar.hidden = !isDemo;
     demoBar.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === style)));
+    if (isDemo) {
+      const strip = demoBar.querySelector('.demo-styles');
+      const on = strip.querySelector('[aria-pressed="true"]');
+      if (on) strip.scrollTo({ left: on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2, behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
     document.title = isDemo ? "You've got an invite 💌" : `For ${data.to} 💌`;
 
     Ambient.start(META[style].ambient);
@@ -163,7 +181,7 @@
     el.remove();
   }
 
-  // ───────────────────────── the four styles ─────────────────────────
+  // ───────────────────────── the styles ─────────────────────────
 
   const RENDER = {
     letter(run) {
@@ -392,7 +410,455 @@
         showAnswers(run, card);
       }, { once: true });
     },
+
+    polaroid(run) {
+      const frag = tpl('tpl-polaroid');
+      const camWrap = frag.querySelector('.cam-wrap');
+      const camera = frag.querySelector('.camera');
+      const mini = frag.querySelector('.mini-photo');
+      const hint = frag.querySelector('.hint');
+      stage.append(frag);
+
+      camera.addEventListener('click', async () => {
+        askMotion(); // iPhones only allow shake detection if asked inside a tap
+        camera.disabled = true;
+        hint.classList.add('gone');
+        Sfx.shutter();
+        buzz([18, 30, 18]);
+        flash();
+        if (!reduceMotion) {
+          camera.querySelector('svg').animate(
+            [{ transform: 'none' }, { transform: 'translateY(5px) scale(.985)' }, { transform: 'none' }],
+            { duration: 320, easing: 'ease-out' },
+          );
+          camera.querySelector('.flash-glow').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' });
+        }
+        await wait(420);
+        if (!alive(run)) return;
+        Sfx.whir(1.4);
+        camWrap.classList.add('ejecting');
+        await wait(1550);
+        if (!alive(run)) return;
+
+        const from = mini.getBoundingClientRect();
+        mini.style.visibility = 'hidden';
+        hint.remove();
+        ghostOut(camWrap, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-60px) scale(.9)', opacity: 0 }], 600);
+
+        const cardFrag = tpl('tpl-polaroid-card');
+        const album = cardFrag.querySelector('.album');
+        const pol = album.querySelector('.polaroid');
+        const img = album.querySelector('.photo-img');
+        if (data.photo) {
+          img.src = data.photo;
+          img.alt = `A photo from ${data.from}`;
+          album.querySelector('.photo-art').remove();
+        } else {
+          img.remove();
+        }
+        const extras = [cardFrag.querySelector('.dev-hint'), cardFrag.querySelector('.skip')];
+        stage.append(cardFrag);
+        flipFrom(pol, from, 850);
+        develop(run, album, pol, extras); // starts at once, so a quick tap on "develop it" counts
+      }, { once: true });
+    },
+
+    daisy(run) {
+      const frag = tpl('tpl-daisy');
+      const btn = frag.querySelector('.daisy');
+      const svg = btn.querySelector('svg');
+      const chant = frag.querySelector('.chant');
+      const hint = frag.querySelector('.hint');
+      const skip = frag.querySelector('.skip');
+
+      const N = 9;
+      const petals = Array.from({ length: N }, (_, i) => {
+        const a = i * (360 / N);
+        const g = svgEl('g', { class: 'petal', transform: `rotate(${a} 130 128)` });
+        g.append(
+          svgEl('path', { d: 'M130 124C116 104 114 66 130 44C146 66 144 104 130 124Z', fill: 'url(#dz-petal)', stroke: '#ecdde5' }),
+          svgEl('path', { d: 'M130 112V60', stroke: '#f1e4eb', fill: 'none' }),
+        );
+        svg.querySelector('.petals').append(g);
+        return { el: g, a, plucked: false };
+      });
+
+      // The chant is about the sender's nerves, and the last petal always says ask.
+      const name = data.to === Invite.DEFAULTS.to ? '' : data.to;
+      const LINES = [
+        `Ask ${name || 'her'}.`,
+        "Don't. Too nervous.",
+        `Ask ${name || 'her'}!`,
+        `Don't. ${name ? `${name}'s` : "She's"} probably busy.`,
+        'Ask anyway!',
+        "Don't. What if it's awkward?",
+        "It won't be. Ask!",
+        "Don't… what would I even wear?",
+        'Asking. 🌼',
+      ];
+      chant.textContent = `Should I ask ${name || 'her'}?`;
+      stage.append(frag);
+
+      let count = 0;
+      let finished = false;
+      let auto = false;
+
+      function say(text, ask, final) {
+        chant.textContent = text;
+        chant.classList.toggle('ask', ask);
+        chant.classList.toggle('final', final);
+        if (!reduceMotion) {
+          chant.animate([{ transform: 'scale(.86)', opacity: 0.2 }, { transform: 'none', opacity: 1 }],
+            { duration: 320, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+        }
+      }
+
+      function pluck(p) {
+        if (!p || p.plucked || finished) return;
+        p.plucked = true;
+        p.el.classList.add('plucked');
+        flyPetal(svg, p.a);
+        Sfx.pluck();
+        Sfx.note(count, 0.06);
+        buzz(10);
+        count++;
+        say(LINES[count - 1], count % 2 === 1, count === N);
+        if (!reduceMotion) {
+          svg.querySelector('.flower').animate(
+            [{ transform: 'none' }, { transform: `rotate(${count % 2 ? 2.5 : -2.5}deg)` }, { transform: 'none' }],
+            { duration: 420, easing: 'ease-out' },
+          );
+        }
+        if (count === N) finish();
+      }
+
+      async function finish() {
+        finished = true;
+        btn.disabled = true;
+        [hint, skip].forEach(el => el.classList.add('gone'));
+        await wait(350);
+        if (!alive(run)) return;
+        Sfx.chord();
+        buzz([20, 40, 60]);
+        const middle = svg.querySelector('.dz-center');
+        const c = center(middle);
+        burstSparkles(c.x, c.y, 16, '#fff3b0');
+        if (!reduceMotion) {
+          middle.animate([{ transform: 'none' }, { transform: 'scale(1.25)' }, { transform: 'none' }],
+            { duration: 600, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+        }
+        await wait(1300);
+        if (!alive(run)) return;
+        [hint, skip].forEach(el => el.remove());
+        ghostOut(btn, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(40px) scale(.85)', opacity: 0 }], 650);
+        const cardFrag = tpl('tpl-daisy-card');
+        const card = cardFrag.querySelector('.pressed');
+        stage.append(cardFrag);
+        card.focus({ preventScroll: true });
+        await wait(120);
+        card.classList.add('in');
+        await wait(1300);
+        if (!alive(run)) return;
+        showAnswers(run, card);
+      }
+
+      btn.addEventListener('click', e => {
+        const hit = e.target.closest('.petal');
+        pluck(petals.find(p => p.el === hit && !p.plucked) || petals.find(p => !p.plucked));
+      });
+      skip.addEventListener('click', async () => {
+        if (auto || finished) return;
+        auto = true;
+        skip.classList.add('gone');
+        while (!finished && alive(run)) {
+          pluck(petals.find(p => !p.plucked));
+          await wait(280);
+        }
+      });
+    },
+
+    stars(run) {
+      const frag = tpl('tpl-stars');
+      const chart = frag.querySelector('.starchart');
+      const sky = chart.querySelector('.sky');
+      const svg = sky.querySelector('svg');
+      const lines = svg.querySelector('.lines');
+      const aim = svg.querySelector('.aim');
+      const hint = frag.querySelector('.hint');
+      const skip = frag.querySelector('.skip');
+
+      // A heart, starting at the dip between the two lobes.
+      const P = [[150, 84], [104, 44], [56, 76], [66, 138], [150, 214], [234, 138], [244, 76], [196, 44]];
+      const R = [2.4, 2.9, 2.1, 2.5, 3.1, 2.3, 2.7, 2.1];
+      const ORDER = [1, 2, 3, 4, 5, 6, 7, 0];
+
+      const faint = svg.querySelector('.faint');
+      for (let i = 0; i < 46; i++) {
+        const c = svgEl('circle', {
+          cx: rand(4, 296).toFixed(1), cy: rand(4, 266).toFixed(1),
+          r: rand(0.35, 1.1).toFixed(2), opacity: rand(0.2, 0.75).toFixed(2),
+        });
+        c.style.animationDelay = `${-rand(0, 5).toFixed(2)}s`;
+        c.style.animationDuration = `${rand(2.4, 5).toFixed(2)}s`;
+        faint.append(c);
+      }
+      svg.querySelector('.heart-fill').setAttribute('points', P.map(p => p.join(',')).join(' '));
+      const pts = P.map(([x, y], i) => {
+        const g = svgEl('g', { class: 'star-pt', transform: `translate(${x} ${y})` });
+        g.append(svgEl('circle', { class: 'halo', r: 15, fill: 'url(#st-glow)' }), svgEl('circle', { class: 'ring', r: 9 }), svgEl('circle', { class: 'core', r: R[i] }));
+        svg.querySelector('.pts').append(g);
+        return g;
+      });
+      stage.append(frag);
+
+      let step = 0;
+      let done = false;
+      let down = false;
+      let auto = false;
+      pts[0].classList.add('lit');
+      pts[ORDER[0]].classList.add('next');
+
+      const toSvg = e => {
+        const m = svg.getScreenCTM();
+        return m ? new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()) : null;
+      };
+      const toScreen = i => new DOMPoint(P[i][0], P[i][1]).matrixTransform(svg.getScreenCTM());
+      const lastLit = () => (step ? ORDER[step - 1] : 0);
+      const near = (p, i, r) => p && Math.hypot(p.x - P[i][0], p.y - P[i][1]) < r;
+
+      function aimAt(p) {
+        if (!p || done) return aim.classList.remove('on');
+        const [x, y] = P[lastLit()];
+        aim.setAttribute('x1', x);
+        aim.setAttribute('y1', y);
+        aim.setAttribute('x2', p.x.toFixed(1));
+        aim.setAttribute('y2', p.y.toFixed(1));
+        aim.classList.add('on');
+      }
+
+      function nudge() {
+        const n = pts[ORDER[step]];
+        n.classList.remove('nudge');
+        void n.getBoundingClientRect();
+        n.classList.add('nudge');
+      }
+
+      function connect() {
+        if (done) return;
+        const a = lastLit();
+        const b = ORDER[step];
+        const [x1, y1] = P[a];
+        const [x2, y2] = P[b];
+        const len = Math.hypot(x2 - x1, y2 - y1).toFixed(1);
+        const line = svgEl('line', { x1, y1, x2, y2 });
+        line.style.strokeDasharray = len;
+        line.style.strokeDashoffset = len;
+        lines.append(line);
+        void getComputedStyle(line).strokeDashoffset;
+        line.style.strokeDashoffset = '0';
+        pts[b].classList.remove('next', 'nudge');
+        pts[b].classList.add('lit');
+        Sfx.note(step + 1);
+        buzz(8);
+        const s = toScreen(b);
+        sparkle(s.x, s.y, '#e9e2ff');
+        sparkle(s.x, s.y, '#ffffff');
+        step++;
+        if (step === ORDER.length) complete();
+        else pts[ORDER[step]].classList.add('next');
+      }
+
+      async function complete() {
+        done = true;
+        aim.classList.remove('on');
+        sky.classList.add('done');
+        [hint, skip].forEach(el => el.classList.add('gone'));
+        await wait(450);
+        if (!alive(run)) return;
+        chart.classList.add('complete');
+        Sfx.chord();
+        buzz([20, 40, 60]);
+        const c = center(svg);
+        burstSparkles(c.x, c.y - 10, 18, '#ffe3a3');
+        await wait(1900);
+        if (!alive(run)) return;
+        [hint, skip].forEach(el => el.remove());
+        chart.classList.add('open');
+        await wait(250);
+        chart.classList.add('in');
+        chart.focus({ preventScroll: true });
+        await wait(1500);
+        if (!alive(run)) return;
+        showAnswers(run, chart);
+      }
+
+      sky.addEventListener('pointerdown', e => {
+        if (done || auto) return;
+        down = true;
+        try { sky.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+        const p = toSvg(e);
+        if (near(p, ORDER[step], 36)) connect();
+        else nudge();
+        aimAt(p);
+      });
+      sky.addEventListener('pointermove', e => {
+        if (!down || done) return;
+        const p = toSvg(e);
+        if (near(p, ORDER[step], 26)) connect();
+        aimAt(p);
+      });
+      const up = () => {
+        down = false;
+        aim.classList.remove('on');
+      };
+      sky.addEventListener('pointerup', up);
+      sky.addEventListener('pointercancel', up);
+      skip.addEventListener('click', async () => {
+        if (auto || done) return;
+        auto = true;
+        skip.classList.add('gone');
+        while (!done && alive(run)) {
+          connect();
+          await wait(300);
+        }
+      });
+    },
   };
+
+  function askMotion() {
+    const DM = window.DeviceMotionEvent;
+    if (DM && typeof DM.requestPermission === 'function') DM.requestPermission().catch(() => {});
+  }
+
+  // Instant film: it develops on its own, faster if she shakes the phone or rubs the photo.
+  function develop(run, album, pol, extras) {
+    const photo = pol.querySelector('.photo');
+    let dev = 0;
+    let speed = reduceMotion ? 0.1 : 0.0065;
+    let done = false;
+    let lastWiggle = 0;
+    let lastAcc = null;
+    let rub = null;
+    let rubbed = 0;
+
+    const set = v => {
+      if (done) return;
+      dev = Math.min(1, v);
+      pol.style.setProperty('--dev', dev.toFixed(3));
+      if (dev >= 1) finish();
+    };
+    const wiggle = amount => {
+      const now = performance.now();
+      if (now - lastWiggle < 180) return;
+      lastWiggle = now;
+      Sfx.flap();
+      buzz(8);
+      if (reduceMotion) return;
+      pol.animate(
+        [{ transform: 'none' }, { transform: `rotate(${amount}deg) translateX(${amount}px)` }, { transform: `rotate(${-amount * 0.7}deg)` }, { transform: 'none' }],
+        { duration: 260, easing: 'ease-out' },
+      );
+    };
+
+    function onMotion(e) {
+      if (!alive(run)) return cleanup();
+      const a = e.accelerationIncludingGravity || e.acceleration;
+      if (!a || a.x == null) return;
+      if (lastAcc) {
+        const jolt = Math.abs(a.x - lastAcc.x) + Math.abs(a.y - lastAcc.y) + Math.abs(a.z - lastAcc.z);
+        if (jolt > 14) {
+          set(dev + Math.min(0.06, jolt / 600));
+          wiggle(3);
+        }
+      }
+      lastAcc = { x: a.x, y: a.y, z: a.z };
+    }
+    const timer = setInterval(() => {
+      if (!alive(run)) return cleanup();
+      set(dev + speed);
+    }, 100);
+    function cleanup() {
+      clearInterval(timer);
+      window.removeEventListener('devicemotion', onMotion);
+    }
+    window.addEventListener('devicemotion', onMotion);
+
+    pol.classList.add('developing');
+    pol.addEventListener('pointerdown', e => {
+      if (done) return;
+      rub = { x: e.clientX, y: e.clientY };
+      try { pol.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+      set(dev + 0.03);
+      wiggle(2);
+    });
+    pol.addEventListener('pointermove', e => {
+      if (!rub || done) return;
+      rubbed += Math.hypot(e.clientX - rub.x, e.clientY - rub.y);
+      rub = { x: e.clientX, y: e.clientY };
+      if (rubbed > 36) {
+        rubbed = 0;
+        set(dev + 0.035);
+        wiggle(1.6);
+      }
+    });
+    const stopRub = () => { rub = null; };
+    pol.addEventListener('pointerup', stopRub);
+    pol.addEventListener('pointercancel', stopRub);
+    extras[1].addEventListener('click', () => {
+      speed = 0.06;
+      extras[1].classList.add('gone');
+    });
+
+    async function finish() {
+      done = true;
+      cleanup();
+      pol.classList.remove('developing');
+      pol.classList.add('developed');
+      extras.forEach(el => el.classList.add('gone'));
+      Sfx.chime();
+      buzz([20, 40, 20]);
+      const c = center(photo);
+      burstSparkles(c.x, c.y, 14, '#ffe3c2');
+      await wait(700);
+      if (!alive(run)) return;
+      extras.forEach(el => el.remove());
+      await type(pol.querySelector('.cap-main'), `${data.what} with me?`, run);
+      if (!alive(run)) return;
+      album.classList.add('in');
+      album.focus({ preventScroll: true });
+      await wait(1300);
+      if (!alive(run)) return;
+      showAnswers(run, album);
+    }
+  }
+
+  // A plucked petal: a quick tug outwards, then it tumbles down and fades.
+  function flyPetal(svg, a) {
+    if (reduceMotion) return;
+    const r = svg.getBoundingClientRect();
+    const k = r.width / 260;
+    const rad = (a * Math.PI) / 180;
+    const el = document.createElement('span');
+    el.className = 'fx-petal';
+    el.style.width = `${30 * k}px`;
+    el.style.height = `${80 * k}px`;
+    el.style.left = `${r.left + (130 + 44 * Math.sin(rad)) * k}px`;
+    el.style.top = `${r.top + (128 - 44 * Math.cos(rad)) * k}px`;
+    document.body.append(el);
+    const dx = Math.sin(rad) * 22 * k;
+    const dy = -Math.cos(rad) * 22 * k;
+    const drift = rand(-80, 80);
+    const tf = (x, y, rot, sc = 1) => `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) rotate(${rot}deg) scale(${sc})`;
+    el.animate(
+      [
+        { transform: tf(0, 0, a), opacity: 1 },
+        { transform: tf(dx, dy, a + rand(-15, 15)), opacity: 1, offset: 0.14 },
+        { transform: tf(dx + drift * 0.5, dy + 150, a + rand(-140, 140), 0.92), opacity: 0.95, offset: 0.6 },
+        { transform: tf(dx + drift, dy + 330, a + rand(-280, 280), 0.8), opacity: 0 },
+      ],
+      { duration: rand(1500, 2000), easing: 'cubic-bezier(.3,.2,.5,1)', fill: 'forwards' },
+    ).onfinish = () => el.remove();
+  }
 
   // The five hourly slots around the plan: gloomy first, sunny after the update.
   function forecastSlots() {
@@ -619,7 +1085,7 @@
       stamp(card);
       setTimeout(() => {
         Sfx.chime();
-        celebrate(META[style].confetti);
+        celebrate(META[style].confetti, META[style].hearts ?? 0.2);
       }, 260);
       reply(run, box, card, {
         yes: true,

@@ -1,7 +1,7 @@
 /* Shared by index.html (the invite) and make.html (the link maker).
    Nothing is stored on a server: the whole invite lives inside the link, after the #. */
 const Invite = (() => {
-  const STYLES = ['letter', 'ticket', 'scratch', 'fortune', 'weather'];
+  const STYLES = ['letter', 'ticket', 'scratch', 'fortune', 'weather', 'polaroid', 'daisy', 'stars'];
 
   const STYLE_INFO = {
     letter: { name: 'Sealed letter', icon: '💌', opener: 'Something came in the post for you.' },
@@ -9,6 +9,9 @@ const Invite = (() => {
     scratch: { name: 'Scratch card', icon: '✨', opener: 'Feeling lucky today?' },
     fortune: { name: 'Fortune cookie', icon: '🥠', opener: "A little cookie knows something you don't." },
     weather: { name: 'Weather forecast', icon: '⛅', opener: 'I checked the forecast for you.' },
+    polaroid: { name: 'Polaroid', icon: '📸', opener: "I have a photo for you. It's still developing." },
+    daisy: { name: 'Daisy', icon: '🌼', opener: 'I asked a daisy for advice.' },
+    stars: { name: 'Constellation', icon: '🌌', opener: 'I rearranged the sky a little.' },
   };
 
   const FORTUNES = [
@@ -54,20 +57,40 @@ const Invite = (() => {
     };
   }
 
+  // An optional photo (a small JPEG) rides along after a "." so it isn't base64'd twice.
+  const PHOTO_PREFIX = 'data:image/jpeg;base64,';
+  const PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/]{100,}={0,2}$/;
+  const MAX_PHOTO = 120000;
+  const isPhoto = v => typeof v === 'string' && v.length < MAX_PHOTO && PHOTO_RE.test(v);
+  const toUrlSafe = b64 => b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const fromUrlSafe = str => {
+    let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    return b64;
+  };
+
   function encode(obj) {
-    const bytes = new TextEncoder().encode(JSON.stringify(obj));
+    const { photo, ...rest } = obj;
+    const bytes = new TextEncoder().encode(JSON.stringify(rest));
     let bin = '';
     for (const b of bytes) bin += String.fromCharCode(b);
-    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    let out = toUrlSafe(btoa(bin));
+    if (isPhoto(photo)) out += '.' + toUrlSafe(photo.slice(PHOTO_PREFIX.length));
+    return out;
   }
 
   function decode(str) {
     try {
-      let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
-      while (b64.length % 4) b64 += '=';
-      const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+      const [main, pic] = String(str).split('.');
+      const bytes = Uint8Array.from(atob(fromUrlSafe(main)), c => c.charCodeAt(0));
       const obj = JSON.parse(new TextDecoder().decode(bytes));
-      return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : null;
+      if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+      delete obj.photo;
+      if (pic && /^[A-Za-z0-9_-]+$/.test(pic)) {
+        const photo = PHOTO_PREFIX + fromUrlSafe(pic);
+        if (isPhoto(photo)) obj.photo = photo;
+      }
+      return obj;
     } catch {
       return null;
     }
@@ -179,6 +202,12 @@ const Invite = (() => {
     d.lucky = luckyNumbers(d, seed).join(' · ');
     d.serial = String((seed % 9000) + 1000);
     d.stampDate = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+    d.photo = isPhoto(src.photo) ? src.photo : '';
+    d.constellation = d.to === DEFAULTS.to ? 'Yours Truly' : `${d.to} Major`;
+    const p2 = n => String(n).padStart(2, '0');
+    const dec = ((seed >>> 11) % 70) - 10;
+    d.coords = `RA ${seed % 24}h ${p2((seed >>> 5) % 60)}m · Dec ${dec < 0 ? '−' : '+'}${Math.abs(dec)}° ${p2((seed >>> 17) % 60)}′`;
     return d;
   }
 

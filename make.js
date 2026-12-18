@@ -15,6 +15,10 @@
     ['🎬', 'A movie'],
     ['🎲', 'Board games'],
     ['🍜', 'Late-night noodles'],
+    ['🧺', 'A picnic'],
+    ['🌌', 'Stargazing'],
+    ['🛵', 'A long drive'],
+    ['🍰', 'Dessert'],
     ['🎁', 'A surprise'],
   ];
 
@@ -30,6 +34,11 @@
     'The weather agreed to cooperate. I asked nicely.',
     'Ten minutes or three hours, your call.',
     'I checked my calendar. It is suspiciously free.',
+    'Every plan sounds better with you in it.',
+    'Somewhere between nervous and hopeful.',
+    "I saved you the good seat. I'll save you every one.",
+    "You, me, and nowhere we have to be after.",
+    "I like who I am when I'm around you.",
   ];
 
   const store = {
@@ -70,6 +79,72 @@
     whenAuto = F.when.value.trim() === '';
   });
 
+  // ── optional photo for the Polaroid: cropped square, shrunk, carried in the link ──
+  let photo = '';
+  const PHOTO_STYLES = ['polaroid', 'any'];
+
+  async function squeeze(file) {
+    const src = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const w = img.naturalWidth;
+      const h = img.naturalHeight;
+      const side = Math.min(w, h);
+      const sx = (w - side) / 2;
+      const sy = (h - side) * 0.3; // faces tend to sit in the upper part
+      let out = '';
+      for (const [size, q] of [[260, 0.66], [220, 0.58], [180, 0.5]]) {
+        const c = document.createElement('canvas');
+        c.width = c.height = size;
+        const g = c.getContext('2d');
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        out = c.toDataURL('image/jpeg', q);
+        if (out.length < 22000) break;
+      }
+      return out;
+    } finally {
+      URL.revokeObjectURL(src);
+    }
+  }
+
+  function showPhoto() {
+    const thumb = $('photo-thumb');
+    if (photo) {
+      const img = document.createElement('img');
+      img.src = photo;
+      img.alt = '';
+      thumb.replaceChildren(img);
+    } else {
+      thumb.textContent = '🌅';
+    }
+    $('photo-clear').hidden = !photo;
+    $('photo-label').textContent = photo ? 'Change photo' : 'Choose a photo';
+  }
+
+  $('photo').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const help = $('photo-help');
+    try {
+      photo = await squeeze(file);
+      help.textContent = `Added. It makes the link about ${Math.round(photo.length / 1000)} KB longer, and lives only inside it.`;
+    } catch {
+      help.textContent = "Couldn't read that one. Try a JPG or PNG.";
+    }
+    showPhoto();
+    update();
+  });
+  $('photo-clear').addEventListener('click', () => {
+    photo = '';
+    $('photo-help').textContent = 'Removed. She gets the little sunset drawing instead.';
+    showPhoto();
+    update();
+  });
+
   function collect() {
     const d = {};
     for (const k of FIELDS) {
@@ -80,6 +155,7 @@
     // Auto text is left out so it is worked out when she opens it ("Tomorrow" stays right).
     if (whenAuto && d.at) delete d.when;
     d.style = F.look.value;
+    if (photo && PHOTO_STYLES.includes(d.style)) d.photo = photo;
     return d;
   }
 
@@ -91,6 +167,7 @@
     $('send').href = 'https://wa.me/?text=' + encodeURIComponent('💌 ' + url);
 
     const look = F.look.value;
+    $('photo-field').hidden = !PHOTO_STYLES.includes(look);
     F.intro.placeholder = Invite.STYLE_INFO[look]?.opener || 'Something to set the mood.';
     $('intro-name').textContent = F.to.value.trim() || 'her name';
 

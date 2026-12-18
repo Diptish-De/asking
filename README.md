@@ -4,17 +4,24 @@ A tiny site for asking someone out, one small plan at a time.
 
 - **make.html**: you fill in the plan (who, what, when, where, a note) and pick how it opens. You get a link.
 - **index.html**: what she sees when she opens the link. It starts with a short typed intro
-  ("Hey <her name>, …"), then opens in one of five styles, each with its own animated world:
+  ("Hey <her name>, …"), then opens in one of eight styles, each with its own animated world:
   - 💌 **Sealed letter** (candlelight): she breaks a wax seal, the letter slides out, the note writes itself
   - ✈️ **Boarding pass** (night sky): a foil-stamped cover flips into a ticket, a plane flies the route
   - ✨ **Scratch card** (glitter): she scratches the gold off a golden ticket, with sparkles
   - 🥠 **Fortune cookie** (lanterns): three taps to crack it, crumbs fly, the fortune slip unrolls
   - ⛅ **Weather forecast** (rain): a gloomy "12% chance of fun" until she taps Update forecast; the rain
     stops, the sky turns blue, the sun comes out and the chance climbs to 100%, hour by hour
+  - 📸 **Polaroid** (fairy lights): she presses the shutter, the flash goes off, a photo slides out dark
+    and develops as she shakes her phone or rubs it, then the caption writes itself. Add your own photo
+    in the maker (it is shrunk and carried inside the link, never uploaded), or she gets a sunset drawing
+  - 🌼 **Daisy** (falling petals): "loves me, loves me not" with your nerves as the chant. Each petal she
+    plucks tumbles away with a note; the last one always says ask
+  - 🌌 **Constellation** (night sky): she joins the stars into a heart, it gets named after her
+    ("<her name> Major") and opens into a star certificate with the plan
   - 🎲 **Surprise me**: picks one at random
 
 She answers with **I'm in**, **Yes, but another time** (she types a time), or **Not today**.
-On yes, an ink stamp lands on the card and confetti goes off. If you picked a date and time,
+On yes, an ink stamp lands on the card and confetti (with hearts) goes off. If you picked a date and time,
 she gets a live countdown and buttons to add it to Google, Apple or Outlook calendar.
 Each answer opens WhatsApp with a reply already typed, sent to your number if you added it.
 
